@@ -11,3 +11,4 @@ import LSM.LSM.InvariantSubspace
 import LSM.LSM.FiniteSizeAnomaly
 import LSM.LSM.GroundSpace
 import LSM.LSM.Hamiltonian
+import LSM.LSM.ProjectiveToAnomaly

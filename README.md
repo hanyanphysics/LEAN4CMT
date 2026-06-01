@@ -10,7 +10,9 @@ repository contains both a local-factor version and a tensor-level version for
 complex local state spaces.  It also contains a finite-size anomaly
 construction: a local anomalous symmetry-flux pair can be tensor-powered over
 `L` sites, producing a finite-chain commutator phase `ω ^ L` and the associated
-obstruction to a unique invariant state line.
+obstruction to a unique invariant state ray.  The current development also
+connects a commuting pair in a projective representation to this anomaly
+algebra.
 
 The project is intentionally finite-dimensional.  It avoids infinite Hilbert
 spaces, spectral theory, thermodynamic limits, and analytic gap assumptions.
@@ -45,6 +47,11 @@ The repository currently contains:
   `U V = ω ^ L V U` on `ChainHilbert L H`.
 - A proved bridge from a unique invariant state line to the common-eigenvector
   hypothesis used by the finite-size anomaly obstruction.
+- A proved bridge from a commuting projective symmetry pair to a local
+  finite-size anomaly, with phase
+  `cocycle g h * (cocycle h g)⁻¹`.
+- A proved projective-symmetry version of the abstract finite-size LSM
+  obstruction.
 
 The latest checked build completed successfully:
 
@@ -156,6 +163,40 @@ theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_order_not_dvd
 Here `State` is an abstract predicate for the relevant one-dimensional sector,
 for example a future ground-state subspace or symmetric ground-state sector.
 
+The projective-representation-to-anomaly bridge is in
+`LSM/LSM/ProjectiveToAnomaly.lean`.  A commuting pair of symmetry elements
+`g`, `h` has projective commutator phase
+
+```lean
+CommutatorPhase ρ w = ρ.cocycle w.g w.h * (ρ.cocycle w.h w.g)⁻¹
+```
+
+and gives a local finite-size anomaly:
+
+```lean
+def projective_rep_gives_local_anomaly
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ) :
+    FiniteSizeAnomaly H
+```
+
+The main projective-symmetry finite-size obstruction is:
+
+```lean
+theorem finite_size_LSM_from_projective_rep
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ)
+    (Ham : Hamiltonian (ChainHilbert L H))
+    (hL : ¬ orderOf (CommutatorPhase ρ w) ∣ L)
+    (hunique : UniqueGroundStateLine Ham.groundSpace)
+    (hleft : SymmetryPreservesGroundSpace Ham ...)
+    (hright : SymmetryPreservesGroundSpace Ham ...) :
+    False
+```
+
+In physics language: a commuting pair of projective onsite symmetries gives an
+anomaly phase.  If the chain length is incompatible with that anomaly period,
+then a unique ground-state ray preserved by the corresponding finite-chain
+symmetries is impossible.
+
 ## Repository Layout
 
 ```text
@@ -175,6 +216,10 @@ LSM/
     ToyLSM.lean
     GlobalToyLSM.lean
     FiniteSizeAnomaly.lean
+    InvariantSubspace.lean
+    GroundSpace.lean
+    Hamiltonian.lean
+    ProjectiveToAnomaly.lean
 docs/
   BUILD_AND_USAGE.md
   MATHEMATICAL_OVERVIEW.md
@@ -228,7 +273,8 @@ The projective-representation interface has been strengthened to:
 cocycle : G → G → ℂˣ
 ```
 
-The next major task is to connect this tensor-power anomaly to more physical
-data: either construct an explicit translation/twist pair, or introduce a
-Hamiltonian/ground-state predicate and prove that the physical assumptions
-instantiate `UniqueInvariantStateLine`.
+The next major task is to make the ground-state assumptions more physical:
+derive preservation of the ground-state sector from commutation with a
+Hamiltonian, or derive the primitive `groundSpace` field from an eigenspace
+interface.  Locality, spectral gaps, and thermodynamic limits remain later
+extensions.

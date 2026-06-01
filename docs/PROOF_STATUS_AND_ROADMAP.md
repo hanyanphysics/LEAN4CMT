@@ -415,6 +415,74 @@ This is a genuine abstract ground-state-line LSM statement, but it still treats
 the ground space as primitive and does not yet derive it from spectra, locality,
 or a gap assumption.
 
+### Projective Symmetry to Anomaly Bridge
+
+File:
+
+```text
+LSM/LSM/ProjectiveToAnomaly.lean
+```
+
+Completed:
+
+- Defined `ProjectivePhaseWitness`, a commuting pair of group elements in a
+  projective representation.
+- Defined the projective commutator phase:
+
+```lean
+def CommutatorPhase (ρ : ProjectiveRep G H)
+    (w : ProjectivePhaseWitness ρ) : ℂˣ :=
+  ρ.cocycle w.g w.h * (ρ.cocycle w.h w.g)⁻¹
+```
+
+- Proved that the projective representatives obey the local anomaly algebra:
+
+```lean
+theorem projective_rep_commutation :
+    (ρ.ρ w.g).toLinearMap.comp (ρ.ρ w.h).toLinearMap =
+      (CommutatorPhase ρ w : ℂ) •
+        (ρ.ρ w.h).toLinearMap.comp (ρ.ρ w.g).toLinearMap
+```
+
+- Packaged this local anomaly as the existing `FiniteSizeAnomaly` structure:
+
+```lean
+def projective_rep_gives_local_anomaly
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ) :
+    FiniteSizeAnomaly H
+```
+
+- Proved phase accumulation for the projective symmetry pair:
+
+```lean
+theorem projective_rep_anomaly_accumulates :
+    U_g U_h = (CommutatorPhase ρ w)^L U_h U_g
+```
+
+- Proved the projective-symmetry version of the abstract finite-size LSM
+  obstruction:
+
+```lean
+theorem finite_size_LSM_from_projective_rep
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ)
+    (Ham : Hamiltonian (ChainHilbert L H))
+    (hL : ¬ orderOf (CommutatorPhase ρ w) ∣ L)
+    (hunique : UniqueGroundStateLine Ham.groundSpace)
+    (hleft : SymmetryPreservesGroundSpace Ham ...)
+    (hright : SymmetryPreservesGroundSpace Ham ...) :
+    False
+```
+
+Physics meaning:
+
+```text
+commuting projective onsite symmetry pair
+=> anomaly phase
+=> finite-chain anomaly phase
+=> no unique symmetry-preserved ground-state ray
+   when the chain length is incompatible with the anomaly period
+```
+
 ## Key Proof Idea
 
 The false statement remains:
@@ -446,10 +514,10 @@ projective.
 
 ### Step 1: Refine the Hamiltonian Interface
 
-The tensor-power anomaly, invariant-line bridge, and abstract
-ground-state-line LSM theorem are now available.  The next target is to connect
-the primitive `groundSpace` field to more physical Hamiltonian data in one of
-two ways:
+The projective-symmetry-to-anomaly bridge, tensor-power anomaly, invariant-line
+bridge, and abstract ground-state-line LSM theorem are now available.  The next
+target is to connect the primitive `groundSpace` field to more physical
+Hamiltonian data in one of two ways:
 
 1. add an abstract eigenspace/minimal-energy interface for finite-dimensional
    Hamiltonians; or

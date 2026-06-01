@@ -27,6 +27,7 @@ import LSM.LSM.InvariantSubspace
 import LSM.LSM.FiniteSizeAnomaly
 import LSM.LSM.GroundSpace
 import LSM.LSM.Hamiltonian
+import LSM.LSM.ProjectiveToAnomaly
 ```
 
 Building target `LSM` checks the whole formalization.
@@ -602,3 +603,74 @@ theorem finite_size_LSM
 This is not yet a spectral-gap theorem.  It is an abstract ground-state-line
 LSM obstruction: finite-size anomaly plus incompatible chain length plus a
 symmetry-preserved unique ground-state line gives a contradiction.
+
+## `LSM/LSM/ProjectiveToAnomaly.lean`
+
+This file connects the projective-symmetry branch to the finite-size anomaly
+branch.
+
+The witness data is a commuting pair of symmetry elements:
+
+```lean
+structure ProjectivePhaseWitness (ρ : ProjectiveRep G H) where
+  g : G
+  h : G
+  commute : g * h = h * g
+```
+
+For such a pair, the projective commutator phase is:
+
+```lean
+def CommutatorPhase (ρ : ProjectiveRep G H)
+    (w : ProjectivePhaseWitness ρ) : ℂˣ :=
+  ρ.cocycle w.g w.h * (ρ.cocycle w.h w.g)⁻¹
+```
+
+The key local theorem is:
+
+```lean
+theorem projective_rep_commutation :
+    (ρ.ρ w.g).toLinearMap.comp (ρ.ρ w.h).toLinearMap =
+      (CommutatorPhase ρ w : ℂ) •
+        (ρ.ρ w.h).toLinearMap.comp (ρ.ρ w.g).toLinearMap
+```
+
+This packages the projective representation into the existing anomaly
+structure:
+
+```lean
+def projective_rep_gives_local_anomaly
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ) :
+    FiniteSizeAnomaly H
+```
+
+The finite-chain phase accumulation is then inherited from the tensor-power
+anomaly machinery:
+
+```lean
+theorem projective_rep_anomaly_accumulates :
+    (tensorPowerOperator (L := L) (ρ.ρ w.g)).toLinearMap.comp
+        (tensorPowerOperator (L := L) (ρ.ρ w.h)).toLinearMap =
+      (((CommutatorPhase ρ w) ^ L : ℂˣ) : ℂ) •
+        (tensorPowerOperator (L := L) (ρ.ρ w.h)).toLinearMap.comp
+          (tensorPowerOperator (L := L) (ρ.ρ w.g)).toLinearMap
+```
+
+The main projective-symmetry version of the abstract finite-size LSM
+obstruction is:
+
+```lean
+theorem finite_size_LSM_from_projective_rep
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ)
+    (Ham : Hamiltonian (ChainHilbert L H))
+    (hL : ¬ orderOf (CommutatorPhase ρ w) ∣ L)
+    (hunique : UniqueGroundStateLine Ham.groundSpace)
+    (hleft : SymmetryPreservesGroundSpace Ham ...)
+    (hright : SymmetryPreservesGroundSpace Ham ...) :
+    False
+```
+
+In physics language, a commuting projective symmetry pair supplies the anomaly
+phase, and the existing finite-size theorem rules out a unique
+symmetry-preserved ground-state ray when the chain length is incompatible with
+that anomaly period.

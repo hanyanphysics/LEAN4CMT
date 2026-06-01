@@ -397,3 +397,53 @@ theorem finite_size_LSM
 This is an abstract ground-state-line LSM theorem.  It does not yet formalize
 spectral gaps, locality, or the derivation of `groundSpace` from the spectrum
 of `Ham.op`.
+
+## Projective Symmetry to Anomaly
+
+The projective-symmetry branch is now connected to the finite-size anomaly
+branch.  The bridge starts from a commuting pair of symmetry elements in a
+projective representation:
+
+```lean
+structure ProjectivePhaseWitness (ρ : ProjectiveRep G H) where
+  g : G
+  h : G
+  commute : g * h = h * g
+```
+
+The commuting condition is essential: it lets the two products `g * h` and
+`h * g` represent the same physical group element, so the difference between
+`ρ(g)ρ(h)` and `ρ(h)ρ(g)` is a scalar phase.
+
+That phase is:
+
+```lean
+CommutatorPhase ρ w =
+  ρ.cocycle w.g w.h * (ρ.cocycle w.h w.g)⁻¹
+```
+
+The code proves:
+
+```lean
+ρ(g) ρ(h) = CommutatorPhase ρ w • ρ(h) ρ(g)
+```
+
+and packages this as a `FiniteSizeAnomaly`.  Tensoring over `L` sites gives
+the finite-chain phase `(CommutatorPhase ρ w) ^ L`.
+
+The resulting projective-symmetry LSM obstruction is:
+
+```lean
+theorem finite_size_LSM_from_projective_rep
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ)
+    (hL : ¬ orderOf (CommutatorPhase ρ w) ∣ L)
+    (hunique : UniqueGroundStateLine Ham.groundSpace)
+    (hleft : SymmetryPreservesGroundSpace Ham ...)
+    (hright : SymmetryPreservesGroundSpace Ham ...) :
+    False
+```
+
+In physics language: a commuting pair of projective onsite symmetries supplies
+the anomaly phase directly.  If the finite chain length is incompatible with
+the anomaly period, then a unique ground-state ray preserved by those
+finite-chain symmetries is impossible.

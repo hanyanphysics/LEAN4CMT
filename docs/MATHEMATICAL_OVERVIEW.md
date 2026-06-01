@@ -97,13 +97,16 @@ A projective representation is encoded minimally as:
 ```lean
 structure ProjectiveRep (G : Type*) [Group G]
     (H : Type*) [AddCommGroup H] [Module ℂ H] where
-  ρ : G → H →ₗ[ℂ] H
-  cocycle : G → G → ℂ
-  map_mul' : ∀ g h, (ρ g).comp (ρ h) = (cocycle g h) • ρ (g * h)
+  ρ : G → H ≃ₗ[ℂ] H
+  cocycle : G → G → ℂˣ
+  map_mul' : ∀ g h,
+    (ρ g).toLinearMap.comp (ρ h).toLinearMap =
+      (cocycle g h : ℂ) • (ρ (g * h)).toLinearMap
 ```
 
-The relation says that multiplication is represented only up to a scalar
-multiplier.  That scalar is the projective cocycle.
+The relation says that multiplication is represented only up to a nonzero
+scalar multiplier.  Symmetry operators are linear equivalences, and the
+projective cocycle is unit-valued.
 
 ## Two Notions of Triviality
 
@@ -120,7 +123,7 @@ The code distinguishes two notions:
    ```lean
    ρ.CoboundaryCocycle :=
      ∃ χ : G → ℂˣ, ∀ g h,
-       (χ g : ℂ) * (χ h : ℂ) = ρ.cocycle g h * (χ (g * h) : ℂ)
+       χ g * χ h = ρ.cocycle g h * χ (g * h)
    ```
 
 The first is stronger.  The second is the cohomological notion needed for the
@@ -234,9 +237,7 @@ theorem toy_lsm_global
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
 ```
 
-This is the current tensor-level toy LSM theorem.  The remaining mathematical
-cleanup is to decide whether projective symmetry operators should be
-represented as linear equivalences with unit-valued cocycles.
+This is the current tensor-level toy LSM theorem.
 
 The same theorem is also exposed through the finite-dimensional Hilbert-space
 bundle used in the project documentation:

@@ -215,10 +215,15 @@ Main structure:
 ```lean
 structure ProjectiveRep (G : Type*) [Group G]
     (H : Type*) [AddCommGroup H] [Module ℂ H] where
-  ρ : G → H →ₗ[ℂ] H
-  cocycle : G → G → ℂ
-  map_mul' : ∀ g h, (ρ g).comp (ρ h) = (cocycle g h) • ρ (g * h)
+  ρ : G → H ≃ₗ[ℂ] H
+  cocycle : G → G → ℂˣ
+  map_mul' : ∀ g h,
+    (ρ g).toLinearMap.comp (ρ h).toLinearMap =
+      (cocycle g h : ℂ) • (ρ (g * h)).toLinearMap
 ```
+
+The operators are invertible linear equivalences, and the cocycle values are
+nonzero complex units.
 
 Main definitions:
 
@@ -361,19 +366,3 @@ theorem toy_lsm_global_finiteHilbert
     ¬ ∃ ψ : ProductState L H,
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
 ```
-
-## Conversation Notes
-
-The directory `conversation-GPT-Codex/` contains design notes from the first
-formalization pass:
-
-- `1-leanLSM_stuck_point.md`: explains why global tensor symmetry does not
-  imply exact local factor symmetry.
-- `2-codex-answer.md`: explains the corrected strategy: global tensor symmetry
-  should imply a common local eigenvector, and a common eigenvector implies
-  the cocycle is a coboundary.
-- `3-project-status-and-next-target.md`: records the previous handoff before
-  the tensor bridge was completed.
-
-These notes are useful context, but the canonical project documentation is in
-`README.md` and `docs/`.

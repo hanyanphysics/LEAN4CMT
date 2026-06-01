@@ -22,7 +22,8 @@ The repository currently contains:
 - A finite cyclic translation model on `Fin L`.
 - A finite tensor-product chain model using `PiTensorProduct`.
 - Product states and translation invariance for finite chains.
-- A minimal projective-representation interface.
+- A projective-representation interface using invertible linear maps and
+  unit-valued cocycles.
 - Local and tensor-level symmetry definitions.
 - A proved local toy LSM obstruction.
 - Tensor contraction maps that extract one local factor from a pure tensor.
@@ -108,10 +109,6 @@ docs/
   MATHEMATICAL_OVERVIEW.md
   CODE_WALKTHROUGH.md
   PROOF_STATUS_AND_ROADMAP.md
-conversation-GPT-Codex/
-  1-leanLSM_stuck_point.md
-  2-codex-answer.md
-  3-project-status-and-next-target.md
 lakefile.toml
 lean-toolchain
 lake-manifest.json
@@ -153,14 +150,13 @@ If `lake` is not on your shell path, use:
 
 ## Next Major Task
 
-The tensor-algebra bridge is now proved:
+The projective-representation interface has been strengthened to:
 
 ```lean
-theorem tensor_symmetric_product_state_gives_common_eigenvector
-    (ρ : ProjectiveRep G H) :
-    TensorProductEigenvectorBridge (L := L) ρ
+ρ : G → H ≃ₗ[ℂ] H
+cocycle : G → G → ℂˣ
 ```
 
-The next major task is interface cleanup: decide whether `ProjectiveRep` should
-use linear equivalences and unit-valued cocycles instead of arbitrary linear
-maps and complex scalars.
+The next major task is either to extract a uniform pure-tensor proportionality
+convenience theorem, or to begin the separate finite-size anomaly route with an
+explicit phase condition such as `ω ^ L ≠ 1`.

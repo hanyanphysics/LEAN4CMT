@@ -20,7 +20,7 @@ def Symmetric (ρ : ProjectiveRep G H) (ψ : ProductState L H) : Prop :=
 /-- The global tensor-product action of a local projective representation. -/
 noncomputable def globalSymmetry (ρ : ProjectiveRep G H) (g : G) :
     ChainHilbert L H →ₗ[ℂ] ChainHilbert L H :=
-  PiTensorProduct.map fun _ : Fin L => ρ.ρ g
+  PiTensorProduct.map fun _ : Fin L => (ρ.ρ g).toLinearMap
 
 /-- A tensor-vector state is symmetric if it is fixed by every global symmetry operator. -/
 def TensorSymmetric (ρ : ProjectiveRep G H) (Ψ : ChainHilbert L H) : Prop :=

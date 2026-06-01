@@ -79,7 +79,13 @@ LSM/Cohomology/ProjectiveRep.lean
 
 Completed:
 
-- Defined a minimal `ProjectiveRep`.
+- Defined a `ProjectiveRep` with invertible local symmetry operators:
+
+```lean
+ρ : G → H ≃ₗ[ℂ] H
+cocycle : G → G → ℂˣ
+```
+
 - Defined invariant vectors.
 - Defined common eigenvectors.
 - Defined pointwise trivial cocycles.
@@ -236,32 +242,7 @@ dual functionals because every complex vector space is free, hence projective.
 
 ## Recommended Next Implementation Plan
 
-### Step 1: Consider Strengthening `ProjectiveRep`
-
-Currently:
-
-```lean
-ρ : G → H →ₗ[ℂ] H
-cocycle : G → G → ℂ
-```
-
-A more physical and technically useful interface is:
-
-```lean
-ρ : G → H ≃ₗ[ℂ] H
-cocycle : G → G → ℂˣ
-```
-
-Reasons:
-
-- Projective symmetry operators should be invertible.
-- Cocycle phases should be nonzero.
-- Common eigenvalues naturally live in `ℂˣ`.
-
-This change will require updating downstream code that uses `ρ.ρ g` as a
-linear map.
-
-### Step 2: Strengthen the Uniform Pure-Tensor API
+### Step 1: Strengthen the Uniform Pure-Tensor API
 
 The extracted proportionality theorem is sitewise.  A later convenience theorem
 could specialize it to uniform tensors:

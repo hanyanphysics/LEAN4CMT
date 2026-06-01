@@ -1,5 +1,6 @@
 import Mathlib.Data.Complex.Basic
 import Mathlib.Algebra.Module.LinearMap.Basic
+import Mathlib.Algebra.Module.Equiv.Basic
 import Mathlib.Algebra.NoZeroSMulDivisors.Basic
 
 /-!
@@ -11,11 +12,13 @@ the first toy obstruction.  It avoids a full group-cohomology development.
 
 namespace LSM
 
-/-- A projective representation with multiplier valued in `ℂ`. -/
+/-- A projective representation with invertible operators and multiplier valued in `ℂˣ`. -/
 structure ProjectiveRep (G : Type*) [Group G] (H : Type*) [AddCommGroup H] [Module ℂ H] where
-  ρ : G → H →ₗ[ℂ] H
-  cocycle : G → G → ℂ
-  map_mul' : ∀ g h, (ρ g).comp (ρ h) = (cocycle g h) • ρ (g * h)
+  ρ : G → H ≃ₗ[ℂ] H
+  cocycle : G → G → ℂˣ
+  map_mul' : ∀ g h,
+    (ρ g).toLinearMap.comp (ρ h).toLinearMap =
+      (cocycle g h : ℂ) • (ρ (g * h)).toLinearMap
 
 /-- A vector fixed by every operator in a projective representation. -/
 def ProjectiveRep.InvariantVector {G H : Type*} [Group G] [AddCommGroup H] [Module ℂ H]
@@ -42,8 +45,7 @@ one-cochain `χ`.
 -/
 def ProjectiveRep.CoboundaryCocycle {G H : Type*} [Group G] [AddCommGroup H] [Module ℂ H]
     (ρ : ProjectiveRep G H) : Prop :=
-  ∃ χ : G → ℂˣ, ∀ g h,
-    (χ g : ℂ) * (χ h : ℂ) = ρ.cocycle g h * (χ (g * h) : ℂ)
+  ∃ χ : G → ℂˣ, ∀ g h, χ g * χ h = ρ.cocycle g h * χ (g * h)
 
 /--
 A projective representation with a nonzero invariant vector has trivial
@@ -55,15 +57,15 @@ theorem projective_rep_trivial_cocycle_of_invariant_vector
     v ≠ 0 → ρ.InvariantVector v → ρ.TrivialCocycle := by
   intro hv_ne hv_inv g h
   have hmul := congrArg (fun f : H →ₗ[ℂ] H => f v) (ρ.map_mul' g h)
-  have hscalar : (ρ.cocycle g h) • v = v := by
-    have hmul' : v = (ρ.cocycle g h) • v := by
+  have hscalar : (ρ.cocycle g h : ℂ) • v = v := by
+    have hmul' : v = (ρ.cocycle g h : ℂ) • v := by
       simpa [LinearMap.comp_apply, hv_inv g, hv_inv h, hv_inv (g * h)] using hmul
     exact hmul'.symm
-  have hzero : (ρ.cocycle g h - 1) • v = 0 := by
+  have hzero : ((ρ.cocycle g h : ℂ) - 1) • v = 0 := by
     rw [sub_smul, hscalar, one_smul, sub_self]
-  have hcoeff : ρ.cocycle g h - 1 = 0 :=
+  have hcoeff : (ρ.cocycle g h : ℂ) - 1 = 0 :=
     (smul_eq_zero.mp hzero).resolve_right hv_ne
-  exact sub_eq_zero.mp hcoeff
+  exact Units.ext (sub_eq_zero.mp hcoeff)
 
 /--
 The contrapositive form of the local obstruction: if the cocycle is nontrivial,
@@ -100,7 +102,7 @@ theorem projective_rep_coboundary_cocycle_of_common_eigenvector
   have hmul := congrArg (fun f : H →ₗ[ℂ] H => f v) (ρ.map_mul' g h)
   have hscalar :
       ((χ g : ℂ) * (χ h : ℂ)) • v =
-        (ρ.cocycle g h * (χ (g * h) : ℂ)) • v := by
+        ((ρ.cocycle g h : ℂ) * (χ (g * h) : ℂ)) • v := by
     calc
       ((χ g : ℂ) * (χ h : ℂ)) • v
           = (χ h : ℂ) • ((χ g : ℂ) • v) := by
@@ -111,18 +113,18 @@ theorem projective_rep_coboundary_cocycle_of_common_eigenvector
       _ = (ρ.cocycle g h * (χ (g * h) : ℂ)) • v := by
           have hmul' :
               ρ.ρ g (ρ.ρ h v) =
-                ρ.cocycle g h • ρ.ρ (g * h) v := by
+                (ρ.cocycle g h : ℂ) • ρ.ρ (g * h) v := by
             simpa [LinearMap.comp_apply] using hmul
           rw [hmul', hχ (g * h), mul_smul]
   have hzero :
       (((χ g : ℂ) * (χ h : ℂ)) -
-        ρ.cocycle g h * (χ (g * h) : ℂ)) • v = 0 := by
+        (ρ.cocycle g h : ℂ) * (χ (g * h) : ℂ)) • v = 0 := by
     rw [sub_smul, hscalar, sub_self]
   have hcoeff :
       ((χ g : ℂ) * (χ h : ℂ)) -
-        ρ.cocycle g h * (χ (g * h) : ℂ) = 0 :=
+        (ρ.cocycle g h : ℂ) * (χ (g * h) : ℂ) = 0 :=
     (smul_eq_zero.mp hzero).resolve_right hv_ne
-  exact sub_eq_zero.mp hcoeff
+  exact Units.ext (sub_eq_zero.mp hcoeff)
 
 /--
 Contrapositive of the common-eigenvector obstruction: a cohomologically

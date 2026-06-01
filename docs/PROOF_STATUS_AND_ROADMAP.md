@@ -62,6 +62,10 @@ Completed:
 - Defined product states as local-factor assignments.
 - Defined uniformity, nonzero product states, and translation invariance.
 - Proved that translation-invariant product states are uniform.
+- Proved that if a translation-invariant product state has one nonzero factor,
+  then every factor is nonzero.
+- Proved that a nonzero translation-invariant product state has a nonzero
+  common local factor.
 - Proved that a translation-invariant product state's tensor is fixed by
   tensor translation.
 
@@ -87,6 +91,29 @@ Completed:
 
 The second theorem is the key cohomological component for the future global
 LSM proof.
+
+### Tensor Contractions
+
+File:
+
+```text
+LSM/Basic/TensorContraction.lean
+```
+
+Completed:
+
+- Defined `contractAllBut`, a linear map that pairs every tensor factor except
+  one with a chosen dual functional.
+- Proved its value on pure tensors:
+
+```lean
+contractAllBut i η (PiTensorProduct.tprod ℂ f)
+  =
+(∏ j : {j : Fin L // j ≠ i}, η j (f j.1)) • f i
+```
+
+This is the tensor-algebra tool needed to extract a local factor from a global
+pure-tensor equality.
 
 ### Local and Global Symmetry Interfaces
 
@@ -119,28 +146,33 @@ theorem toy_lsm (ρ : ProjectiveRep G H) (hω : ¬ ρ.TrivialCocycle) :
     ¬ ∃ ψ : ProductState L H, ψ.Nonzero ∧ TranslationInvariant ψ ∧ Symmetric ρ ψ
 ```
 
-This is the current final theorem.
+This is the local-factor theorem.
 
-## Not Yet Completed
+### Tensor-Level Toy LSM Theorem
 
-### Global Tensor-Symmetry Obstruction
+File:
 
-The stronger target should replace local-factor symmetry:
-
-```lean
-Symmetric ρ ψ
+```text
+LSM/LSM/GlobalToyLSM.lean
 ```
 
-with tensor-level symmetry:
+Completed:
+
+- Defined `TensorProductEigenvectorBridge`, the bridge from tensor-level
+  symmetry to a local common eigenvector.
+- Proved the bridge under `[Module.Projective ℂ H]`:
 
 ```lean
-TensorSymmetric ρ ψ.tensor
+theorem tensor_symmetric_product_state_gives_common_eigenvector
+    [Module.Projective ℂ H] (ρ : ProjectiveRep G H) :
+    TensorProductEigenvectorBridge (L := L) ρ
 ```
 
-The desired final theorem should look like:
+- Proved the tensor-level obstruction:
 
 ```lean
 theorem toy_lsm_global
+    [Module.Projective ℂ H]
     (ρ : ProjectiveRep G H)
     (hω : ¬ ρ.CoboundaryCocycle) :
     ¬ ∃ ψ : ProductState L H,
@@ -149,42 +181,12 @@ theorem toy_lsm_global
       TensorSymmetric ρ ψ.tensor
 ```
 
-The theorem should assume cohomological nontriviality, not merely pointwise
-nontriviality.
+The tensor-level theorem assumes cohomological nontriviality, not merely
+pointwise nontriviality.
 
-## Main Missing Lemma
+## Key Proof Idea
 
-The missing theorem is the tensor bridge:
-
-```lean
-tensor_symmetric_product_state_gives_common_eigenvector
-```
-
-Expected shape:
-
-```lean
-theorem tensor_symmetric_product_state_gives_common_eigenvector
-    (ρ : ProjectiveRep G H)
-    (ψ : ProductState L H)
-    (hnonzero : ψ.Nonzero)
-    (htrans : TranslationInvariant ψ)
-    (hsymm : TensorSymmetric ρ ψ.tensor) :
-    ∃ φ : H, ρ.CommonEigenvector φ
-```
-
-The exact statement may need additional assumptions, for example:
-
-- `L` is nonzero.
-- Every local factor of the product state is nonzero, or translation
-  invariance plus `ψ.Nonzero` is used to prove that.
-- Enough dual functionals exist on `H`, likely from finite-dimensional vector
-  space assumptions over `ℂ`.
-- The local symmetry operators are invertible.
-- The projective cocycle takes values in nonzero complex units.
-
-## Why the Missing Lemma Is Nontrivial
-
-The false statement is:
+The false statement remains:
 
 ```lean
 TensorSymmetric ρ ψ.tensor → Symmetric ρ ψ
@@ -193,20 +195,34 @@ TensorSymmetric ρ ψ.tensor → Symmetric ρ ψ
 This is false because equality of pure tensors does not determine each tensor
 factor exactly.  Scalar factors can move between tensor positions.
 
-The correct conclusion is only that the common local factor is proportional to
-itself after each symmetry action:
+The proved bridge extracts the correct weaker conclusion:
 
 ```lean
 ρ.ρ g φ = (χ g : ℂ) • φ
 ```
 
-Translation invariance should first reduce the product state to a uniform
-factor `φ`.  Then tensor-level symmetry should imply that `ρ.ρ g φ` is
-proportional to `φ` for every `g`.
+The proof chooses dual functionals on all sites except one, normalized to be
+`1` on the corresponding nonzero product-state factor.  Contracting the
+tensor-symmetry equality then isolates the remaining local factor.  The scalar
+obtained by contracting the transformed factors is nonzero, because otherwise
+the isolated original factor would be zero.
 
 ## Recommended Next Implementation Plan
 
-### Step 1: Strengthen `ProjectiveRep`
+### Step 1: Connect to the Finite-Hilbert Interface
+
+The tensor bridge currently assumes:
+
+```lean
+[Module.Projective ℂ H]
+```
+
+This is the mathlib hypothesis used to obtain a dual functional taking value
+`1` on a nonzero vector.  The next cleanup step is to connect this assumption
+to the intended finite-dimensional Hilbert-space bundle or to add a theorem
+specialized to that bundle.
+
+### Step 2: Consider Strengthening `ProjectiveRep`
 
 Currently:
 
@@ -231,9 +247,9 @@ Reasons:
 This change will require updating downstream code that uses `ρ.ρ g` as a
 linear map.
 
-### Step 2: Prove Pure Tensor Proportionality
+### Step 3: Decide Whether to Keep the General Contraction Proof
 
-Prove a finite tensor lemma of the following form:
+The current proof does not require a standalone theorem of the form:
 
 ```lean
 PiTensorProduct.tprod ℂ (fun _ : Fin L => w)
@@ -243,70 +259,10 @@ PiTensorProduct.tprod ℂ (fun _ : Fin L => v)
 ∃ χ : ℂˣ, w = (χ : ℂ) • v
 ```
 
-This statement needs hypotheses such as `v ≠ 0`, `w ≠ 0`, and perhaps
-`0 < L`.
-
-Expected proof idea:
-
-1. Choose a dual functional `f` with `f v = 1`.
-2. Contract all tensor factors except one using `f`.
-3. Use the resulting equality to isolate one local factor.
-4. Show proportionality.
-
-This is likely the hardest Lean proof in the next stage.
-
-### Step 3: Apply Tensor Proportionality to Global Symmetry
-
-From translation invariance, get a common factor:
-
-```lean
-ψ.factor i = φ
-```
-
-From tensor symmetry:
-
-```lean
-PiTensorProduct.tprod ℂ (fun _ => ρ.ρ g φ)
-  =
-PiTensorProduct.tprod ℂ (fun _ => φ)
-```
-
-Apply the pure tensor proportionality lemma to obtain:
-
-```lean
-∃ χg : ℂˣ,
-  ρ.ρ g φ = (χg : ℂ) • φ
-```
-
-Use choice over `g` to build:
-
-```lean
-χ : G → ℂˣ
-```
-
-and prove:
-
-```lean
-ρ.CommonEigenvector φ
-```
-
-### Step 4: Finish the Global Theorem
-
-Combine:
-
-```lean
-TensorSymmetric product state
-  → CommonEigenvector
-  → CoboundaryCocycle
-```
-
-with the hypothesis:
-
-```lean
-¬ ρ.CoboundaryCocycle
-```
-
-This gives the global product-state obstruction.
+The bridge currently proves exactly the proportionality needed for the LSM
+argument by contracting the tensor-symmetry equality directly.  A standalone
+pure-tensor proportionality lemma may still be worth extracting if future
+proofs reuse it.
 
 ## Alternative Finite-Size Phase Route
 

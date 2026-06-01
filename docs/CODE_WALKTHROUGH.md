@@ -17,10 +17,12 @@ This imports all public modules:
 import LSM.Basic.FiniteHilbert
 import LSM.Basic.Translation
 import LSM.Basic.TensorProduct
+import LSM.Basic.TensorContraction
 import LSM.Basic.Symmetry
 import LSM.SpinChain.ProductStates
 import LSM.Cohomology.ProjectiveRep
 import LSM.LSM.ToyLSM
+import LSM.LSM.GlobalToyLSM
 ```
 
 Building target `LSM` checks the whole formalization.
@@ -137,11 +139,54 @@ This turns one-site translation invariance into equality of all local factors.
 The second important theorem is:
 
 ```lean
+theorem translation_invariant_nonzero_factor_ne :
+    TranslationInvariant ψ → ψ.Nonzero → ∀ i, ψ.factor i ≠ 0
+```
+
+This says translation invariance spreads one nonzero local factor to every
+site.  It is used by the tensor bridge to choose normalized dual functionals
+at all contracted tensor factors.
+
+Another useful packaging theorem is:
+
+```lean
+theorem translation_invariant_nonzero_uniform_factor :
+    TranslationInvariant ψ → ψ.Nonzero → ∃ φ, φ ≠ 0 ∧ ∀ i, ψ.factor i = φ
+```
+
+The final theorem in this file is:
+
+```lean
 theorem translationLinearEquiv_tensor_eq_of_translationInvariant :
     translationLinearEquiv L H ψ.tensor = ψ.tensor
 ```
 
 This lifts translation invariance from factors to the tensor vector.
+
+## `LSM/Basic/TensorContraction.lean`
+
+This file defines the tensor contraction maps used in the tensor-level proof.
+
+Main definition:
+
+```lean
+noncomputable def contractAllBut (i : Fin L)
+    (η : {j : Fin L // j ≠ i} → Module.Dual ℂ H) :
+    ChainHilbert L H →ₗ[ℂ] H
+```
+
+On a pure tensor, this pairs every factor except `i` with a chosen dual
+functional and leaves the `i`th factor:
+
+```lean
+theorem contractAllBut_tprod :
+    contractAllBut i η (PiTensorProduct.tprod ℂ f)
+      =
+    (∏ j : {j : Fin L // j ≠ i}, η j (f j.1)) • f i
+```
+
+This is the main tensor-algebra tool that makes the global symmetry bridge
+possible.
 
 ## `LSM/Cohomology/ProjectiveRep.lean`
 
@@ -251,6 +296,44 @@ The proof is short because most work is delegated:
 2. Use local symmetry to make that factor an invariant vector.
 3. Apply the projective-representation obstruction.
 
+## `LSM/LSM/GlobalToyLSM.lean`
+
+This file proves the tensor-level product-state obstruction.
+
+The bridge interface is:
+
+```lean
+def TensorProductEigenvectorBridge (ρ : ProjectiveRep G H) : Prop :=
+  ∀ ψ : ProductState L H,
+    ψ.Nonzero →
+    TranslationInvariant ψ →
+    TensorSymmetric ρ ψ.tensor →
+    ∃ φ : H, ρ.CommonEigenvector φ
+```
+
+The bridge is proved under the mathlib hypothesis that `H` is projective as a
+complex module:
+
+```lean
+theorem tensor_symmetric_product_state_gives_common_eigenvector
+    [Module.Projective ℂ H] (ρ : ProjectiveRep G H) :
+    TensorProductEigenvectorBridge (L := L) ρ
+```
+
+The proof chooses normalized dual functionals for all tensor factors except
+one, applies `contractAllBut` to the tensor-symmetry equality, and turns the
+resulting nonzero scalar proportionality into an eigenvalue in `ℂˣ`.
+
+The final tensor-level theorem is:
+
+```lean
+theorem toy_lsm_global
+    [Module.Projective ℂ H]
+    (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
+    ¬ ∃ ψ : ProductState L H,
+      ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
+```
+
 ## Conversation Notes
 
 The directory `conversation-GPT-Codex/` contains design notes from the first
@@ -261,6 +344,8 @@ formalization pass:
 - `2-codex-answer.md`: explains the corrected strategy: global tensor symmetry
   should imply a common local eigenvector, and a common eigenvector implies
   the cocycle is a coboundary.
+- `3-project-status-and-next-target.md`: records the previous handoff before
+  the tensor bridge was completed.
 
 These notes are useful context, but the canonical project documentation is in
 `README.md` and `docs/`.

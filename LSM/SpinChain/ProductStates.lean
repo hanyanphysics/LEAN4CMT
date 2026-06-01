@@ -66,6 +66,33 @@ theorem translation_invariant_product_state_eq_uniform
   exact (hiterate ((j - i : Fin L) : ℕ)).symm
 
 /--
+A translation-invariant product state with one nonzero local factor has every
+local factor nonzero.
+-/
+theorem translation_invariant_nonzero_factor_ne
+    [NeZero L] [Zero H] (ψ : ProductState L H)
+    (hψ : TranslationInvariant ψ) (hnonzero : ψ.Nonzero) :
+    ∀ i, ψ.factor i ≠ 0 := by
+  rcases hnonzero with ⟨j, hj⟩
+  have huniform := translation_invariant_product_state_eq_uniform ψ hψ
+  intro i hi
+  exact hj ((huniform j i).trans hi)
+
+/--
+A nonzero translation-invariant product state has a nonzero common local
+factor.
+-/
+theorem translation_invariant_nonzero_uniform_factor
+    [NeZero L] [Zero H] (ψ : ProductState L H)
+    (hψ : TranslationInvariant ψ) (hnonzero : ψ.Nonzero) :
+    ∃ φ : H, φ ≠ 0 ∧ ∀ i, ψ.factor i = φ := by
+  rcases hnonzero with ⟨j, hj⟩
+  refine ⟨ψ.factor j, hj, ?_⟩
+  have huniform := translation_invariant_product_state_eq_uniform ψ hψ
+  intro i
+  exact huniform i j
+
+/--
 A translation-invariant product state gives a pure tensor fixed by tensor-factor
 translation.
 -/

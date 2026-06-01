@@ -8,8 +8,9 @@ The physical intuition is:
 > A projective on-site symmetry can obstruct the existence of a simple
 > symmetric product state.
 
-The current Lean development proves this statement in a deliberately local
-form.  It does not yet prove the full tensor-level global-symmetry theorem.
+The current Lean development proves this statement in both a deliberately
+local form and a tensor-level form for local modules with enough dual
+functionals.
 
 ## Finite Chain
 
@@ -82,6 +83,13 @@ theorem translation_invariant_product_state_eq_uniform :
 
 In words: on a finite cyclic chain, if a product-state assignment is unchanged
 by one-site translation, then every site carries the same local factor.
+
+It also proves that if one factor is nonzero, then every factor is nonzero:
+
+```lean
+theorem translation_invariant_nonzero_factor_ne :
+    TranslationInvariant ψ → ψ.Nonzero → ∀ i, ψ.factor i ≠ 0
+```
 
 ## Projective Representation
 
@@ -183,5 +191,42 @@ The repository already proves the next cohomological step:
 ρ.CommonEigenvector φ → ρ.CoboundaryCocycle
 ```
 
-So the remaining hard task is to prove that tensor-level symmetry of a nonzero
-translation-invariant product state gives a common local eigenvector.
+The tensor bridge is now also proved, assuming the local module has enough
+dual functionals:
+
+```lean
+theorem tensor_symmetric_product_state_gives_common_eigenvector
+    [Module.Projective ℂ H] (ρ : ProjectiveRep G H) :
+    TensorProductEigenvectorBridge (L := L) ρ
+```
+
+The proof uses tensor contractions.  For a chosen site `i`, it pairs every
+other tensor factor with a dual functional normalized to equal `1` on the
+corresponding product-state factor.  Applying this contraction to the global
+tensor-symmetry equality yields:
+
+```lean
+a • ρ.ρ g (ψ.factor i) = ψ.factor i
+```
+
+Since `ψ.factor i` is nonzero, `a` is nonzero, so `ρ.ρ g (ψ.factor i)` is a
+nonzero-scalar multiple of `ψ.factor i`.  This gives the common eigenvector
+needed for the coboundary argument.
+
+## Tensor-Level Obstruction
+
+Combining the tensor bridge with the cohomological lemma gives:
+
+```lean
+theorem toy_lsm_global
+    [Module.Projective ℂ H]
+    (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
+    ¬ ∃ ψ : ProductState L H,
+      ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
+```
+
+This is the current tensor-level toy LSM theorem.  The remaining mathematical
+cleanup is to connect the `[Module.Projective ℂ H]` hypothesis to the intended
+finite-dimensional Hilbert-space interface and to decide whether projective
+symmetry operators should be represented as linear equivalences with
+unit-valued cocycles.

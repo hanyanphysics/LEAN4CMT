@@ -4,8 +4,10 @@ LEAN4CMT is a Lean 4 formalization project for a finite-dimensional toy
 Lieb-Schultz-Mattis (LSM) obstruction.
 
 The current repository focuses on a deliberately small theorem: in a finite
-periodic chain, a nonzero translation-invariant product state cannot be locally
-symmetric under a projective on-site symmetry whose cocycle is nontrivial.
+periodic chain, a nonzero translation-invariant product state cannot be
+symmetric under a projective on-site symmetry whose cocycle is nontrivial.  The
+repository contains both a local-factor version and a tensor-level version for
+local modules with enough dual functionals.
 
 The project is intentionally finite-dimensional.  It avoids infinite Hilbert
 spaces, spectral theory, thermodynamic limits, and analytic gap assumptions.
@@ -23,8 +25,13 @@ The repository currently contains:
 - A minimal projective-representation interface.
 - Local and tensor-level symmetry definitions.
 - A proved local toy LSM obstruction.
+- Tensor contraction maps that extract one local factor from a pure tensor.
+- A proved tensor-level bridge from global tensor symmetry to a common local
+  eigenvector, assuming `[Module.Projective ℂ H]`.
 - A proved cohomological lemma: a common eigenvector makes the cocycle a
   coboundary.
+- A proved tensor-level toy LSM obstruction under `¬ ρ.CoboundaryCocycle` and
+  `[Module.Projective ℂ H]`.
 
 The latest checked build completed successfully:
 
@@ -34,9 +41,9 @@ lake build
 
 The Lean files are intended to build without `axiom`, `admit`, or `sorry`.
 
-## Main Theorem
+## Main Theorems
 
-The current main theorem is in `LSM/LSM/ToyLSM.lean`:
+The local theorem is in `LSM/LSM/ToyLSM.lean`:
 
 ```lean
 theorem toy_lsm (ρ : ProjectiveRep G H) (hω : ¬ ρ.TrivialCocycle) :
@@ -50,8 +57,21 @@ nonzero product state that is simultaneously translation invariant and locally
 symmetric at every site.
 
 This is a local-factor toy theorem.  The stronger physical statement should
-replace `Symmetric ρ ψ` with tensor-level/global symmetry.  That extension
-is not complete yet; see `docs/PROOF_STATUS_AND_ROADMAP.md`.
+replace `Symmetric ρ ψ` with tensor-level/global symmetry.
+
+The tensor-level theorem is in `LSM/LSM/GlobalToyLSM.lean`:
+
+```lean
+theorem toy_lsm_global
+    [Module.Projective ℂ H]
+    (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
+    ¬ ∃ ψ : ProductState L H,
+      ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
+```
+
+In words: if the local module admits enough dual functionals and the projective
+cocycle is cohomologically nontrivial, then no nonzero translation-invariant
+product state is fixed by the global tensor-product symmetry action.
 
 ## Repository Layout
 
@@ -62,6 +82,7 @@ LSM/
     FiniteHilbert.lean
     Translation.lean
     TensorProduct.lean
+    TensorContraction.lean
     Symmetry.lean
   SpinChain/
     ProductStates.lean
@@ -69,6 +90,7 @@ LSM/
     ProjectiveRep.lean
   LSM/
     ToyLSM.lean
+    GlobalToyLSM.lean
 docs/
   BUILD_AND_USAGE.md
   MATHEMATICAL_OVERVIEW.md
@@ -77,6 +99,7 @@ docs/
 conversation-GPT-Codex/
   1-leanLSM_stuck_point.md
   2-codex-answer.md
+  3-project-status-and-next-target.md
 lakefile.toml
 lean-toolchain
 lake-manifest.json
@@ -118,14 +141,15 @@ If `lake` is not on your shell path, use:
 
 ## Next Major Task
 
-The next major theorem is the tensor-algebra bridge:
+The tensor-algebra bridge is now proved:
 
 ```lean
-TensorSymmetric ρ ψ.tensor
-  → ∃ φ : H, ρ.CommonEigenvector φ
+theorem tensor_symmetric_product_state_gives_common_eigenvector
+    [Module.Projective ℂ H] (ρ : ProjectiveRep G H) :
+    TensorProductEigenvectorBridge (L := L) ρ
 ```
 
-under suitable assumptions that `ψ` is a nonzero translation-invariant
-product state.
-
-This is the hard step needed for the global product-state obstruction.
+The next major task is to refine the assumptions and interface: specialize the
+result to the intended finite-dimensional Hilbert-space bundle, and decide
+whether `ProjectiveRep` should use linear equivalences and unit-valued cocycles
+instead of arbitrary linear maps and complex scalars.

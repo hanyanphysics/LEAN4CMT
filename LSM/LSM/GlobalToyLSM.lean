@@ -63,6 +63,23 @@ theorem tensorSymmetric_factor_common_eigenvalue
     (i := i) (w := fun j => ρ.ρ g (ψ.factor j)) (f := ψ.factor) hfactor htprod
 
 /--
+Uniform form of the tensor-symmetry extraction: once translation invariance
+identifies all local factors with a nonzero vector `φ`, tensor-level symmetry
+forces `ρ.ρ g φ` to be proportional to `φ`.
+-/
+theorem tensorSymmetric_uniform_common_eigenvalue
+    (ρ : ProjectiveRep G H) (ψ : ProductState L H)
+    (htensor : TensorSymmetric ρ ψ.tensor) {φ : H}
+    (hφ_ne : φ ≠ 0) (hφ : ∀ i, ψ.factor i = φ) (g : G) :
+    ∃ χ : ℂˣ, ρ.ρ g φ = (χ : ℂ) • φ := by
+  have hfactor : ψ.factor = fun _ : Fin L => φ := funext hφ
+  have htprod :
+      PiTensorProduct.tprod ℂ (fun _ : Fin L => ρ.ρ g φ) =
+        PiTensorProduct.tprod ℂ (fun _ : Fin L => φ) := by
+    simpa [ProductState.tensor, chainTProd, hfactor] using htensor g
+  exact TensorContraction.tprod_eq_tprod_uniform_common_eigenvalue hφ_ne htprod
+
+/--
 Main tensor-algebra bridge: tensor-level symmetry of a nonzero
 translation-invariant product state gives a common local eigenvector.
 -/
@@ -70,12 +87,13 @@ theorem tensor_symmetric_product_state_gives_common_eigenvector
     (ρ : ProjectiveRep G H) :
     TensorProductEigenvectorBridge (L := L) ρ := by
   intro ψ hnonzero htrans htensor
-  rcases hnonzero with ⟨i, hi⟩
-  refine ⟨ψ.factor i, hi, ?_⟩
+  rcases translation_invariant_nonzero_uniform_factor ψ htrans hnonzero with
+    ⟨φ, hφ_ne, hφ⟩
+  refine ⟨φ, hφ_ne, ?_⟩
   have heigen :
-      ∀ g : G, ∃ χ : ℂˣ, ρ.ρ g (ψ.factor i) = (χ : ℂ) • ψ.factor i := by
+      ∀ g : G, ∃ χ : ℂˣ, ρ.ρ g φ = (χ : ℂ) • φ := by
     intro g
-    exact tensorSymmetric_factor_common_eigenvalue ρ ψ ⟨i, hi⟩ htrans htensor g i
+    exact tensorSymmetric_uniform_common_eigenvalue ρ ψ htensor hφ_ne hφ g
   choose χ hχ using heigen
   exact ⟨χ, hχ⟩
 

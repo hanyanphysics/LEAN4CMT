@@ -29,7 +29,8 @@ The repository currently contains:
 - Tensor contraction maps that extract one local factor from a pure tensor.
 - A reusable pure-tensor proportionality lemma: equality against a nonzero
   reference pure tensor forces each factor to be a nonzero scalar multiple of
-  the reference factor.
+  the reference factor, with a specialized uniform-tensor form for nonempty
+  chains.
 - A proved tensor-level bridge from global tensor symmetry to a common local
   eigenvector.
 - A proved cohomological lemma: a common eigenvector makes the cocycle a
@@ -157,6 +158,6 @@ The projective-representation interface has been strengthened to:
 cocycle : G → G → ℂˣ
 ```
 
-The next major task is either to extract a uniform pure-tensor proportionality
-convenience theorem, or to begin the separate finite-size anomaly route with an
-explicit phase condition such as `ω ^ L ≠ 1`.
+The next major task is the separate finite-size anomaly route with an explicit
+phase condition such as `ω ^ L ≠ 1`, or equivalently a noncommensurability
+condition between `L` and the finite order of the LSM phase.

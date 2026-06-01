@@ -192,6 +192,41 @@ theorem tprod_eq_tprod_factor_common_eigenvalue
   have hscaled := congrArg (fun v : H => a⁻¹ • v) hrelation
   simpa [smul_smul, inv_mul_cancel₀ ha] using hscaled
 
+/--
+Uniform pure-tensor proportionality, using an explicitly supplied tensor site.
+
+If two nonempty uniform pure tensors are equal and the reference local factor
+is nonzero, then the transformed local factor is a nonzero scalar multiple of
+the reference local factor.
+-/
+theorem tprod_eq_tprod_uniform_common_eigenvalue_at
+    (i : Fin L) {w v : H} (hv : v ≠ 0)
+    (h :
+      PiTensorProduct.tprod ℂ (fun _ : Fin L => w) =
+        PiTensorProduct.tprod ℂ (fun _ : Fin L => v)) :
+    ∃ χ : ℂˣ, w = (χ : ℂ) • v := by
+  have hf : ∀ j : Fin L, (fun _ : Fin L => v) j ≠ 0 := by
+    intro _j
+    exact hv
+  simpa using
+    (tprod_eq_tprod_factor_common_eigenvalue
+      (i := i) (w := fun _ : Fin L => w) (f := fun _ : Fin L => v) hf h)
+
+/--
+Uniform pure-tensor proportionality for a nonempty finite chain.
+
+The `NeZero L` assumption is essential: for `L = 0`, the empty tensor does not
+remember the local vectors `w` and `v`.
+-/
+theorem tprod_eq_tprod_uniform_common_eigenvalue
+    [NeZero L] {w v : H} (hv : v ≠ 0)
+    (h :
+      PiTensorProduct.tprod ℂ (fun _ : Fin L => w) =
+        PiTensorProduct.tprod ℂ (fun _ : Fin L => v)) :
+    ∃ χ : ℂˣ, w = (χ : ℂ) • v :=
+  tprod_eq_tprod_uniform_common_eigenvalue_at
+    (i := default) (w := w) (v := v) hv h
+
 end
 
 end TensorContraction

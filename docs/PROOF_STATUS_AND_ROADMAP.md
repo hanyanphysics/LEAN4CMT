@@ -131,9 +131,15 @@ theorem tprod_eq_tprod_factor_scalar_relation :
 theorem tprod_eq_tprod_factor_common_eigenvalue :
     PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f →
     ∃ χ : ℂˣ, w i = (χ : ℂ) • f i
+
+theorem tprod_eq_tprod_uniform_common_eigenvalue :
+    PiTensorProduct.tprod ℂ (fun _ : Fin L => w) =
+      PiTensorProduct.tprod ℂ (fun _ : Fin L => v) →
+    ∃ χ : ℂˣ, w = (χ : ℂ) • v
 ```
 
-Both assume the reference tensor has no zero factors.
+The sitewise lemmas assume the reference tensor has no zero factors.  The
+uniform lemma assumes a nonempty chain and a nonzero reference local factor.
 
 ### Local and Global Symmetry Interfaces
 
@@ -233,35 +239,23 @@ The proved bridge extracts the correct weaker conclusion:
 ρ.ρ g φ = (χ g : ℂ) • φ
 ```
 
-The proof chooses dual functionals on all sites except one, normalized to be
-`1` on the corresponding nonzero product-state factor.  Contracting the
-tensor-symmetry equality then isolates the remaining local factor.  The scalar
-obtained by contracting the transformed factors is nonzero, because otherwise
-the isolated original factor would be zero.  Mathlib supplies the normalized
-dual functionals because every complex vector space is free, hence projective.
+The current proof first uses translation invariance to choose a nonzero common
+local factor `φ`, then applies the uniform pure-tensor proportionality theorem.
+That theorem is still proved by choosing dual functionals on all sites except
+one, normalized to be `1` on the corresponding nonzero reference factor.
+Contracting the tensor equality isolates the remaining local factor.  The
+scalar obtained by contracting the transformed factors is nonzero, because
+otherwise the isolated original factor would be zero.  Mathlib supplies the
+normalized dual functionals because every complex vector space is free, hence
+projective.
 
 ## Recommended Next Implementation Plan
 
-### Step 1: Strengthen the Uniform Pure-Tensor API
+### Step 1: Begin the Finite-Size Phase Route
 
-The extracted proportionality theorem is sitewise.  A later convenience theorem
-could specialize it to uniform tensors:
-
-```lean
-PiTensorProduct.tprod ℂ (fun _ : Fin L => w)
-  =
-PiTensorProduct.tprod ℂ (fun _ : Fin L => v)
-  →
-∃ χ : ℂˣ, w = (χ : ℂ) • v
-```
-
-This is no longer needed for the current LSM theorem, but may be useful for
-future proofs.
-
-## Alternative Finite-Size Phase Route
-
-A different proof strategy is to encode a concrete anomaly phase `omega` and
-prove that the global anomaly is `omega ^ L`.
+The uniform pure-tensor API is now available.  The next independent proof route
+is to encode a concrete anomaly phase `omega` and prove that the global anomaly
+is `omega ^ L`.
 
 Then the obstruction requires:
 
@@ -275,5 +269,5 @@ or, if `omega` has finite order `n`:
 n does not divide L
 ```
 
-This is a valid finite-size LSM route, but it is separate from the cleaner
-cohomological common-eigenvector route currently represented in the code.
+This finite-size route should remain separate from the cleaner cohomological
+common-eigenvector route currently represented in the code.

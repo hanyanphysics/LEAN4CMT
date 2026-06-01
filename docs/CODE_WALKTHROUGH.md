@@ -202,9 +202,15 @@ and its unit-valued eigenvalue form:
 theorem tprod_eq_tprod_factor_common_eigenvalue :
     PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f →
     ∃ χ : ℂˣ, w i = (χ : ℂ) • f i
+
+theorem tprod_eq_tprod_uniform_common_eigenvalue :
+    PiTensorProduct.tprod ℂ (fun _ : Fin L => w) =
+      PiTensorProduct.tprod ℂ (fun _ : Fin L => v) →
+    ∃ χ : ℂˣ, w = (χ : ℂ) • v
 ```
 
-Both require the reference factors `f i` to be nonzero.
+The first two require the reference factors `f i` to be nonzero.  The uniform
+form requires a nonempty chain and a nonzero reference local factor.
 
 ## `LSM/Cohomology/ProjectiveRep.lean`
 
@@ -342,11 +348,19 @@ theorem tensor_symmetric_product_state_gives_common_eigenvector
     TensorProductEigenvectorBridge (L := L) ρ
 ```
 
-The proof chooses normalized dual functionals for all tensor factors except
-one, applies `contractAllBut` to the tensor-symmetry equality, and turns the
-resulting nonzero scalar proportionality into an eigenvalue in `ℂˣ`.  The
-existence of normalized dual functionals is discharged by mathlib's fact that
-complex vector spaces are free and therefore projective modules.
+The proof first uses translation invariance to identify a nonzero common local
+factor `φ`.  Tensor symmetry then becomes an equality between two uniform pure
+tensors,
+
+```lean
+PiTensorProduct.tprod ℂ (fun _ : Fin L => ρ.ρ g φ)
+  =
+PiTensorProduct.tprod ℂ (fun _ : Fin L => φ)
+```
+
+and the uniform pure-tensor proportionality theorem turns this into an
+eigenvalue in `ℂˣ`.  Internally, the proportionality theorem still uses
+`contractAllBut` and normalized dual functionals.
 
 The final tensor-level theorem is:
 

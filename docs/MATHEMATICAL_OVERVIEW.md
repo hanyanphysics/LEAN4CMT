@@ -201,11 +201,14 @@ theorem tensor_symmetric_product_state_gives_common_eigenvector
     TensorProductEigenvectorBridge (L := L) ρ
 ```
 
-The proof uses tensor contractions.  For a chosen site `i`, it pairs every
-other tensor factor with a dual functional normalized to equal `1` on the
-corresponding product-state factor.  Mathlib can supply such dual functionals
-because complex vector spaces are free, hence projective, modules.  Applying
-this contraction to the global tensor-symmetry equality yields:
+The proof first uses translation invariance to choose a nonzero common local
+factor `φ`.  The tensor-symmetry equality is then an equality between uniform
+pure tensors.  The underlying extraction theorem uses tensor contractions: for
+a chosen site `i`, it pairs every other tensor factor with a dual functional
+normalized to equal `1` on the corresponding reference factor.  Mathlib can
+supply such dual functionals because complex vector spaces are free, hence
+projective, modules.  Applying this contraction to the global tensor-symmetry
+equality yields:
 
 ```lean
 a • ρ.ρ g (ψ.factor i) = ψ.factor i
@@ -222,9 +225,15 @@ proportionality theorem:
 theorem tprod_eq_tprod_factor_common_eigenvalue :
     PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f →
     ∃ χ : ℂˣ, w i = (χ : ℂ) • f i
+
+theorem tprod_eq_tprod_uniform_common_eigenvalue :
+    PiTensorProduct.tprod ℂ (fun _ : Fin L => w) =
+      PiTensorProduct.tprod ℂ (fun _ : Fin L => v) →
+    ∃ χ : ℂˣ, w = (χ : ℂ) • v
 ```
 
-assuming the reference tensor factors `f i` are all nonzero.
+The first theorem assumes the reference tensor factors `f i` are all nonzero.
+The uniform theorem assumes the chain is nonempty and `v` is nonzero.
 
 ## Tensor-Level Obstruction
 

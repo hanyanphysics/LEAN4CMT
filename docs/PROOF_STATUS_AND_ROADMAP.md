@@ -222,6 +222,54 @@ theorem toy_lsm_global_finiteHilbert
 The tensor-level theorem assumes cohomological nontriviality, not merely
 pointwise nontriviality.
 
+### Abstract Finite-Size Anomaly Obstruction
+
+File:
+
+```text
+LSM/LSM/FiniteSizeAnomaly.lean
+```
+
+Completed:
+
+- Defined `CommonEigenvectorFor` for two invertible linear operators.
+- Defined `FiniteSizeAnomaly`, a packaged pair of operators satisfying a
+  scalar commutation relation.
+- Proved that a nonzero common eigenvector forces the scalar commutator phase
+  to be trivial:
+
+```lean
+theorem phase_eq_one_of_commutation
+    (hcomm :
+      left.toLinearMap.comp right.toLinearMap =
+        (phase : ℂ) • right.toLinearMap.comp left.toLinearMap)
+    (hv : CommonEigenvectorFor left right v) :
+    phase = 1
+```
+
+- Proved the finite-size anomaly obstruction:
+
+```lean
+theorem no_common_eigenvector_of_power_phase_ne_one
+    (hcomm :
+      left.toLinearMap.comp right.toLinearMap =
+        ((ω ^ L : ℂˣ) : ℂ) • right.toLinearMap.comp left.toLinearMap)
+    (hωL : ω ^ L ≠ 1) :
+    ¬ ∃ v : H, CommonEigenvectorFor left right v
+```
+
+- Proved the finite-order/noncommensurability helper:
+
+```lean
+theorem phase_power_ne_one_of_order_not_dvd
+    (ω : ℂˣ) {L : ℕ} (hL : ¬ orderOf ω ∣ L) :
+    ω ^ L ≠ 1
+```
+
+This is the route-1 algebraic core.  It applies to arbitrary vectors, not only
+product states, once the required anomalous commutation relation has been
+constructed.
+
 ## Key Proof Idea
 
 The false statement remains:
@@ -251,13 +299,13 @@ projective.
 
 ## Recommended Next Implementation Plan
 
-### Step 1: Begin the Finite-Size Phase Route
+### Step 1: Build Concrete Finite-Chain Anomaly Operators
 
-The uniform pure-tensor API is now available.  The next independent proof route
-is to encode a concrete anomaly phase `omega` and prove that the global anomaly
-is `omega ^ L`.
+The abstract finite-size anomaly theorem is now available.  The next target is
+to define concrete finite-chain operators, for example a translation/twist or
+symmetry-flux pair, and prove that their commutator phase is `omega ^ L`.
 
-Then the obstruction requires:
+Once that relation is proved, the obstruction requires:
 
 ```text
 omega ^ L /= 1
@@ -269,5 +317,5 @@ or, if `omega` has finite order `n`:
 n does not divide L
 ```
 
-This finite-size route should remain separate from the cleaner cohomological
-common-eigenvector route currently represented in the code.
+This finite-size route remains separate from the cleaner cohomological
+product-state route currently represented in the code.

@@ -7,7 +7,9 @@ The current repository focuses on a deliberately small theorem: in a finite
 periodic chain, a nonzero translation-invariant product state cannot be
 symmetric under a projective on-site symmetry whose cocycle is nontrivial.  The
 repository contains both a local-factor version and a tensor-level version for
-complex local state spaces.
+complex local state spaces.  It also contains the first abstract finite-size
+anomaly obstruction: if two finite-chain symmetry operators commute only up to
+a nontrivial phase, then they cannot have a nonzero common eigenvector.
 
 The project is intentionally finite-dimensional.  It avoids infinite Hilbert
 spaces, spectral theory, thermodynamic limits, and analytic gap assumptions.
@@ -36,6 +38,8 @@ The repository currently contains:
 - A proved cohomological lemma: a common eigenvector makes the cocycle a
   coboundary.
 - A proved tensor-level toy LSM obstruction under `¬ ρ.CoboundaryCocycle`.
+- A proved abstract finite-size anomaly obstruction under `ω ^ L ≠ 1`, plus
+  the finite-order condition `orderOf ω ∤ L`.
 
 The latest checked build completed successfully:
 
@@ -87,6 +91,30 @@ theorem toy_lsm_global_finiteHilbert
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
 ```
 
+The abstract finite-size anomaly theorem is in `LSM/LSM/FiniteSizeAnomaly.lean`:
+
+```lean
+theorem no_common_eigenvector_of_power_phase_ne_one
+    (left right : H ≃ₗ[ℂ] H) (ω : ℂˣ) (L : ℕ)
+    (hcomm :
+      left.toLinearMap.comp right.toLinearMap =
+        ((ω ^ L : ℂˣ) : ℂ) • right.toLinearMap.comp left.toLinearMap)
+    (hωL : ω ^ L ≠ 1) :
+    ¬ ∃ v : H, CommonEigenvectorFor left right v
+```
+
+There is also a divisibility form:
+
+```lean
+theorem no_common_eigenvector_of_order_not_dvd :
+    ¬ orderOf ω ∣ L →
+    ¬ ∃ v : H, CommonEigenvectorFor left right v
+```
+
+In words: if the finite-size commutator phase is nontrivial, then even a
+one-dimensional invariant state space is impossible, because such a state
+would give a nonzero common eigenvector.
+
 ## Repository Layout
 
 ```text
@@ -105,6 +133,7 @@ LSM/
   LSM/
     ToyLSM.lean
     GlobalToyLSM.lean
+    FiniteSizeAnomaly.lean
 docs/
   BUILD_AND_USAGE.md
   MATHEMATICAL_OVERVIEW.md
@@ -158,6 +187,6 @@ The projective-representation interface has been strengthened to:
 cocycle : G → G → ℂˣ
 ```
 
-The next major task is the separate finite-size anomaly route with an explicit
-phase condition such as `ω ^ L ≠ 1`, or equivalently a noncommensurability
-condition between `L` and the finite order of the LSM phase.
+The next major task is to connect the abstract finite-size anomaly theorem to
+concrete finite-chain operators by constructing the translation/twist or
+symmetry-flux pair whose commutator phase is `ω ^ L`.

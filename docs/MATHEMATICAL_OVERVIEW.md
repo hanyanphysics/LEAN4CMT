@@ -258,3 +258,48 @@ theorem toy_lsm_global_finiteHilbert
     ¬ ∃ ψ : ProductState L H,
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
 ```
+
+## Abstract Finite-Size Anomaly Route
+
+The project also now contains the first algebraic theorem for the finite-size
+phase route.  Suppose two invertible finite-chain operators `left` and `right`
+obey a projective commutation relation:
+
+```lean
+left.toLinearMap.comp right.toLinearMap =
+  ((ω ^ L : ℂˣ) : ℂ) • right.toLinearMap.comp left.toLinearMap
+```
+
+If a nonzero vector is a common eigenvector,
+
+```lean
+left v = (χLeft : ℂ) • v
+right v = (χRight : ℂ) • v
+```
+
+then applying both sides of the commutation relation to `v` forces:
+
+```lean
+ω ^ L = 1
+```
+
+Therefore the code proves:
+
+```lean
+theorem no_common_eigenvector_of_power_phase_ne_one
+    (hωL : ω ^ L ≠ 1) :
+    ¬ ∃ v : H, CommonEigenvectorFor left right v
+```
+
+It also proves the standard finite-order arithmetic form:
+
+```lean
+theorem phase_power_ne_one_of_order_not_dvd
+    (ω : ℂˣ) {L : ℕ} (hL : ¬ orderOf ω ∣ L) :
+    ω ^ L ≠ 1
+```
+
+This is not yet a full Hamiltonian LSM theorem.  The remaining physics-facing
+step is to construct concrete finite-chain operators whose commutator phase is
+`ω ^ L`, then show that a unique symmetric ground state would produce the
+forbidden common eigenvector.

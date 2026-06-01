@@ -23,6 +23,7 @@ import LSM.SpinChain.ProductStates
 import LSM.Cohomology.ProjectiveRep
 import LSM.LSM.ToyLSM
 import LSM.LSM.GlobalToyLSM
+import LSM.LSM.FiniteSizeAnomaly
 ```
 
 Building target `LSM` checks the whole formalization.
@@ -379,4 +380,59 @@ theorem toy_lsm_global_finiteHilbert
     (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
     ¬ ∃ ψ : ProductState L H,
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
+```
+
+## `LSM/LSM/FiniteSizeAnomaly.lean`
+
+This file starts the separate finite-size anomaly route.  It is not yet a
+construction of concrete twist/flux operators; it proves the reusable algebraic
+core.
+
+The basic common-eigenvector predicate is:
+
+```lean
+def CommonEigenvectorFor (left right : H ≃ₗ[ℂ] H) (v : H) : Prop :=
+  v ≠ 0 ∧
+    ∃ χLeft χRight : ℂˣ,
+      left v = (χLeft : ℂ) • v ∧ right v = (χRight : ℂ) • v
+```
+
+This is stronger than fixed-vector symmetry in the right direction for physics:
+a unique invariant ground-state line would make the ground vector a common
+eigenvector, possibly with nontrivial eigenvalues.
+
+The packaged anomaly interface is:
+
+```lean
+structure FiniteSizeAnomaly (H : Type*) [AddCommGroup H] [Module ℂ H] where
+  left : H ≃ₗ[ℂ] H
+  right : H ≃ₗ[ℂ] H
+  phase : ℂˣ
+  commutation :
+    left.toLinearMap.comp right.toLinearMap =
+      (phase : ℂ) • right.toLinearMap.comp left.toLinearMap
+```
+
+The core theorem says a common eigenvector forces the phase to be trivial:
+
+```lean
+theorem phase_eq_one_of_commutation :
+    CommonEigenvectorFor left right v → phase = 1
+```
+
+The finite-size form specializes the phase to `ω ^ L`:
+
+```lean
+theorem no_common_eigenvector_of_power_phase_ne_one
+    (hωL : ω ^ L ≠ 1) :
+    ¬ ∃ v : H, CommonEigenvectorFor left right v
+```
+
+The arithmetic helper converts the usual noncommensurability condition into
+the needed phase condition:
+
+```lean
+theorem phase_power_ne_one_of_order_not_dvd
+    (ω : ℂˣ) {L : ℕ} (hL : ¬ orderOf ω ∣ L) :
+    ω ^ L ≠ 1
 ```

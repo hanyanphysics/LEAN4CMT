@@ -1,0 +1,266 @@
+# Code Walkthrough
+
+This document explains the Lean source files and the role of the main
+definitions and theorems.
+
+## Root Module
+
+File:
+
+```text
+LSM.lean
+```
+
+This imports all public modules:
+
+```lean
+import LSM.Basic.FiniteHilbert
+import LSM.Basic.Translation
+import LSM.Basic.TensorProduct
+import LSM.Basic.Symmetry
+import LSM.SpinChain.ProductStates
+import LSM.Cohomology.ProjectiveRep
+import LSM.LSM.ToyLSM
+```
+
+Building target `LSM` checks the whole formalization.
+
+## `LSM/Basic/FiniteHilbert.lean`
+
+This file introduces a small typeclass bundle:
+
+```lean
+class FiniteHilbertSpace (H : Type*) extends
+    NormedAddCommGroup H, InnerProductSpace ℂ H,
+    FiniteDimensional ℂ H
+```
+
+It records the intended finite-dimensional Hilbert-space setting while reusing
+Mathlib's existing structures.
+
+At the moment, most later files only need the algebraic assumptions:
+
+```lean
+[AddCommGroup H] [Module ℂ H]
+```
+
+The analytic Hilbert-space bundle is reserved for later extensions.
+
+## `LSM/Basic/Translation.lean`
+
+This file defines cyclic translation on site labels:
+
+```lean
+def translateSite (L : ℕ) [NeZero L] : Equiv.Perm (Fin L) :=
+  finRotate L
+```
+
+Important theorem:
+
+```lean
+theorem translateSite_pow_card (L : ℕ) [NeZero L] :
+    (translateSite L) ^ L = 1
+```
+
+This proves that translating a finite periodic chain by one site, repeated `L`
+times, is the identity.
+
+There is also a simp theorem:
+
+```lean
+theorem translateSite_apply :
+    translateSite L i = i + 1
+```
+
+## `LSM/Basic/TensorProduct.lean`
+
+This file builds the tensor-product chain using Mathlib's `PiTensorProduct`.
+
+Main abbreviation:
+
+```lean
+abbrev ChainHilbert (L : ℕ) (H : Type*) [AddCommMonoid H] [Module ℂ H] : Type _ :=
+  ⨂[ℂ] _ : Fin L, H
+```
+
+Main pure tensor constructor:
+
+```lean
+noncomputable def chainTProd (f : Fin L → H) : ChainHilbert L H
+```
+
+Translation is lifted to the tensor product by reindexing:
+
+```lean
+noncomputable def translationLinearEquiv :
+    ChainHilbert L H ≃ₗ[ℂ] ChainHilbert L H
+```
+
+The key simp theorem says that translation reindexes pure tensors:
+
+```lean
+theorem translationLinearEquiv_tprod :
+    translationLinearEquiv L H (PiTensorProduct.tprod ℂ f)
+      =
+    PiTensorProduct.tprod ℂ
+      (fun i => f ((translateSite L).symm i))
+```
+
+## `LSM/SpinChain/ProductStates.lean`
+
+This file defines product states at the level of local factors:
+
+```lean
+structure ProductState (L : ℕ) (H : Type*) where
+  factor : Fin L → H
+```
+
+Associated definitions:
+
+```lean
+ProductState.uniform
+ProductState.tensor
+ProductState.Uniform
+ProductState.Nonzero
+TranslationInvariant
+```
+
+The first important theorem is:
+
+```lean
+theorem translation_invariant_product_state_eq_uniform :
+    TranslationInvariant ψ → ψ.Uniform
+```
+
+This turns one-site translation invariance into equality of all local factors.
+
+The second important theorem is:
+
+```lean
+theorem translationLinearEquiv_tensor_eq_of_translationInvariant :
+    translationLinearEquiv L H ψ.tensor = ψ.tensor
+```
+
+This lifts translation invariance from factors to the tensor vector.
+
+## `LSM/Cohomology/ProjectiveRep.lean`
+
+This file gives a minimal projective-representation interface.
+
+Main structure:
+
+```lean
+structure ProjectiveRep (G : Type*) [Group G]
+    (H : Type*) [AddCommGroup H] [Module ℂ H] where
+  ρ : G → H →ₗ[ℂ] H
+  cocycle : G → G → ℂ
+  map_mul' : ∀ g h, (ρ g).comp (ρ h) = (cocycle g h) • ρ (g * h)
+```
+
+Main definitions:
+
+```lean
+ProjectiveRep.InvariantVector
+ProjectiveRep.CommonEigenvector
+ProjectiveRep.TrivialCocycle
+ProjectiveRep.CoboundaryCocycle
+```
+
+The local obstruction theorem:
+
+```lean
+theorem projective_rep_trivial_cocycle_of_invariant_vector :
+    v ≠ 0 → ρ.InvariantVector v → ρ.TrivialCocycle
+```
+
+Contrapositive:
+
+```lean
+theorem projective_rep_no_invariant_vector :
+    ¬ ρ.TrivialCocycle →
+    ¬ ∃ v, v ≠ 0 ∧ ρ.InvariantVector v
+```
+
+Cohomological theorem:
+
+```lean
+theorem projective_rep_coboundary_cocycle_of_common_eigenvector :
+    ρ.CommonEigenvector v → ρ.CoboundaryCocycle
+```
+
+Contrapositive:
+
+```lean
+theorem projective_rep_no_common_eigenvector :
+    ¬ ρ.CoboundaryCocycle →
+    ¬ ∃ v, ρ.CommonEigenvector v
+```
+
+This file is where the algebraic anomaly argument currently lives.
+
+## `LSM/Basic/Symmetry.lean`
+
+This file connects projective representations to product states.
+
+Local-factor symmetry:
+
+```lean
+def Symmetric (ρ : ProjectiveRep G H) (ψ : ProductState L H) : Prop :=
+  ∀ g i, ρ.ρ g (ψ.factor i) = ψ.factor i
+```
+
+Global tensor action:
+
+```lean
+noncomputable def globalSymmetry (ρ : ProjectiveRep G H) (g : G) :
+    ChainHilbert L H →ₗ[ℂ] ChainHilbert L H
+```
+
+Tensor-level symmetry:
+
+```lean
+def TensorSymmetric (ρ : ProjectiveRep G H) (Ψ : ChainHilbert L H) : Prop :=
+  ∀ g, globalSymmetry ρ g Ψ = Ψ
+```
+
+Important theorem:
+
+```lean
+theorem tensorSymmetric_of_symmetric :
+    Symmetric ρ ψ → TensorSymmetric ρ ψ.tensor
+```
+
+This direction is easy: exact local invariance implies global invariance.
+
+The reverse direction is intentionally not stated, because it is false in
+general.  The correct reverse direction should produce a common eigenvector,
+not pointwise fixed local factors.
+
+## `LSM/LSM/ToyLSM.lean`
+
+This file states and proves the current final theorem:
+
+```lean
+theorem toy_lsm (ρ : ProjectiveRep G H) (hω : ¬ ρ.TrivialCocycle) :
+    ¬ ∃ ψ : ProductState L H, ψ.Nonzero ∧ TranslationInvariant ψ ∧ Symmetric ρ ψ
+```
+
+The proof is short because most work is delegated:
+
+1. Extract a nonzero local factor from `ψ.Nonzero`.
+2. Use local symmetry to make that factor an invariant vector.
+3. Apply the projective-representation obstruction.
+
+## Conversation Notes
+
+The directory `conversation-GPT-Codex/` contains design notes from the first
+formalization pass:
+
+- `1-leanLSM_stuck_point.md`: explains why global tensor symmetry does not
+  imply exact local factor symmetry.
+- `2-codex-answer.md`: explains the corrected strategy: global tensor symmetry
+  should imply a common local eigenvector, and a common eigenvector implies
+  the cocycle is a coboundary.
+
+These notes are useful context, but the canonical project documentation is in
+`README.md` and `docs/`.

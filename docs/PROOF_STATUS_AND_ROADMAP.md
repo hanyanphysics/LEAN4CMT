@@ -328,6 +328,93 @@ theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_order_not_dvd :
 This route-1 result applies to arbitrary chain vectors, not only product
 states, at the level of an abstract unique invariant state line.
 
+### Invariant Subspace Layer
+
+File:
+
+```text
+LSM/LSM/InvariantSubspace.lean
+```
+
+Completed:
+
+- Defined `InvariantUnder` for a set preserved by a linear map.
+- Defined `InvariantUnderPair` for a set preserved by two linear maps.
+- Defined `OneDimensionalLine`, meaning a set equal to the span of a nonzero
+  vector.
+- Defined `UniqueInvariantLineFor`, the set/subspace version of a
+  one-dimensional invariant sector.
+
+The finite-size anomaly route now also proves:
+
+```lean
+theorem tensorPowerAnomaly_no_unique_invariant_line_of_order_not_dvd :
+    ¬ orderOf A.phase ∣ L →
+    ¬ ∃ S : Set (ChainHilbert L H),
+      OneDimensionalLine S ∧
+        InvariantUnderPair
+          (tensorPowerAnomaly (L := L) A).left.toLinearMap
+          (tensorPowerAnomaly (L := L) A).right.toLinearMap
+          S
+```
+
+### Abstract Ground-State Space Layer
+
+File:
+
+```text
+LSM/LSM/GroundSpace.lean
+```
+
+Completed:
+
+- Defined `GroundSpaceData` with primitive carrier `Set H`.
+- Defined `UniqueGroundStateLine`.
+- Defined `PreservesGroundSpace`.
+- Proved that a unique ground-state line preserved by two operators gives a
+  one-dimensional invariant line:
+
+```lean
+theorem unique_ground_state_line_gives_unique_invariant_line :
+    UniqueGroundStateLine GS →
+    PreservesGroundSpace U GS →
+    PreservesGroundSpace V GS →
+    UniqueInvariantLineFor U V GS
+```
+
+### Abstract Hamiltonian Layer
+
+File:
+
+```text
+LSM/LSM/Hamiltonian.lean
+```
+
+Completed:
+
+- Defined a minimal `Hamiltonian` with primitive `op` and `groundSpace`.
+- Defined `SymmetryPreservesGroundSpace`.
+- Proved the first Hamiltonian-level finite-size LSM obstruction:
+
+```lean
+theorem finite_size_LSM
+    (A : FiniteSizeAnomaly H)
+    (Ham : Hamiltonian (ChainHilbert L H))
+    (hL : ¬ orderOf A.phase ∣ L)
+    (hunique : UniqueGroundStateLine Ham.groundSpace)
+    (hleft :
+      SymmetryPreservesGroundSpace Ham
+        (tensorPowerAnomaly (L := L) A).left.toLinearMap)
+    (hright :
+      SymmetryPreservesGroundSpace Ham
+        (tensorPowerAnomaly (L := L) A).right.toLinearMap) :
+    False
+```
+
+This is a genuine abstract ground-state-line LSM statement, but it still treats
+the ground space as primitive and does not yet derive it from spectra, locality,
+or a gap assumption.
+
 ## Key Proof Idea
 
 The false statement remains:
@@ -357,17 +444,17 @@ projective.
 
 ## Recommended Next Implementation Plan
 
-### Step 1: Connect the Anomaly Pair to Physics Data
+### Step 1: Refine the Hamiltonian Interface
 
-The tensor-power symmetry-flux construction and the unique-line bridge are now
-available.  The next target is to connect this algebraic pair to physics data
-in one of two ways:
+The tensor-power anomaly, invariant-line bridge, and abstract
+ground-state-line LSM theorem are now available.  The next target is to connect
+the primitive `groundSpace` field to more physical Hamiltonian data in one of
+two ways:
 
-1. construct a more physical translation/twist pair and prove its commutator
-   phase is `omega ^ L`; or
-2. derive a local anomalous pair from a projective-representation cocycle and
-   define a Hamiltonian/ground-state predicate that instantiates
-   `UniqueInvariantStateLine`.
+1. add an abstract eigenspace/minimal-energy interface for finite-dimensional
+   Hamiltonians; or
+2. construct a more physical translation/twist pair and prove its commutator
+   phase is `omega ^ L`.
 
 The obstruction then requires:
 
@@ -381,5 +468,6 @@ or, if `omega` has finite order `n`:
 n does not divide L
 ```
 
-This finite-size route now goes beyond product states at the algebraic level,
-but it still does not include Hamiltonians, gaps, or ground-state uniqueness.
+This finite-size route now goes beyond product states and reaches an abstract
+Hamiltonian ground-state-line theorem.  It still does not include locality,
+spectral gaps, or a derivation of the ground space from spectral theory.

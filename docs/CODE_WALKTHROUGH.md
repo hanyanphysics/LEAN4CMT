@@ -23,7 +23,10 @@ import LSM.SpinChain.ProductStates
 import LSM.Cohomology.ProjectiveRep
 import LSM.LSM.ToyLSM
 import LSM.LSM.GlobalToyLSM
+import LSM.LSM.InvariantSubspace
 import LSM.LSM.FiniteSizeAnomaly
+import LSM.LSM.GroundSpace
+import LSM.LSM.Hamiltonian
 ```
 
 Building target `LSM` checks the whole formalization.
@@ -517,3 +520,85 @@ theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_order_not_dvd :
     ¬ ∃ (State : ChainHilbert L H → Prop) (Ψ : ChainHilbert L H),
       (tensorPowerAnomaly (L := L) A).UniqueInvariantStateLine State Ψ
 ```
+
+The newer subspace-style wrapper removes the abstract state predicate and uses
+a set equal to a one-dimensional span:
+
+```lean
+theorem tensorPowerAnomaly_no_unique_invariant_line_of_order_not_dvd :
+    ¬ orderOf A.phase ∣ L →
+    ¬ ∃ S : Set (ChainHilbert L H),
+      OneDimensionalLine S ∧
+        InvariantUnderPair
+          (tensorPowerAnomaly (L := L) A).left.toLinearMap
+          (tensorPowerAnomaly (L := L) A).right.toLinearMap
+          S
+```
+
+## `LSM/LSM/InvariantSubspace.lean`
+
+This file introduces the lightweight subspace language used by the
+Hamiltonian-facing route:
+
+```lean
+def InvariantUnder (U : H →ₗ[ℂ] H) (S : Set H) : Prop
+def InvariantUnderPair (U V : H →ₗ[ℂ] H) (S : Set H) : Prop
+def OneDimensionalLine (S : Set H) : Prop
+def UniqueInvariantLineFor (U V : H →ₗ[ℂ] H) (S : Set H) : Prop
+```
+
+The line predicate means that `S` is the span of some nonzero vector.
+
+## `LSM/LSM/GroundSpace.lean`
+
+This file treats the ground-state space as primitive data, without spectral
+theory:
+
+```lean
+structure GroundSpaceData where
+  carrier : Set H
+
+def UniqueGroundStateLine (GS : Set H) : Prop
+def PreservesGroundSpace (U : H →ₗ[ℂ] H) (GS : Set H) : Prop
+```
+
+The bridge theorem is:
+
+```lean
+theorem unique_ground_state_line_gives_unique_invariant_line :
+    UniqueGroundStateLine GS →
+    PreservesGroundSpace U GS →
+    PreservesGroundSpace V GS →
+    UniqueInvariantLineFor U V GS
+```
+
+## `LSM/LSM/Hamiltonian.lean`
+
+This file adds a minimal Hamiltonian wrapper whose ground space is primitive:
+
+```lean
+structure Hamiltonian where
+  op : H →ₗ[ℂ] H
+  groundSpace : Set H
+```
+
+The first Hamiltonian-level finite-size obstruction is:
+
+```lean
+theorem finite_size_LSM
+    (A : FiniteSizeAnomaly H)
+    (Ham : Hamiltonian (ChainHilbert L H))
+    (hL : ¬ orderOf A.phase ∣ L)
+    (hunique : UniqueGroundStateLine Ham.groundSpace)
+    (hleft :
+      SymmetryPreservesGroundSpace Ham
+        (tensorPowerAnomaly (L := L) A).left.toLinearMap)
+    (hright :
+      SymmetryPreservesGroundSpace Ham
+        (tensorPowerAnomaly (L := L) A).right.toLinearMap) :
+    False
+```
+
+This is not yet a spectral-gap theorem.  It is an abstract ground-state-line
+LSM obstruction: finite-size anomaly plus incompatible chain length plus a
+symmetry-preserved unique ground-state line gives a contradiction.

@@ -355,6 +355,45 @@ theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_order_not_dvd :
       (tensorPowerAnomaly (L := L) A).UniqueInvariantStateLine State Ψ
 ```
 
-This is still not a full Hamiltonian LSM theorem.  The remaining
-physics-facing step is to connect `State` to an actual Hamiltonian ground-state
-sector, or to build a more physical translation/twist pair.
+The subspace-style version replaces the abstract predicate by a set equal to a
+one-dimensional span:
+
+```lean
+theorem tensorPowerAnomaly_no_unique_invariant_line_of_order_not_dvd :
+    ¬ orderOf A.phase ∣ L →
+    ¬ ∃ S : Set (ChainHilbert L H),
+      OneDimensionalLine S ∧
+        InvariantUnderPair
+          (tensorPowerAnomaly (L := L) A).left.toLinearMap
+          (tensorPowerAnomaly (L := L) A).right.toLinearMap
+          S
+```
+
+The repository now also has an abstract Hamiltonian wrapper with primitive
+ground space:
+
+```lean
+structure Hamiltonian where
+  op : H →ₗ[ℂ] H
+  groundSpace : Set H
+```
+
+Combining the tensor-power anomaly with the one-dimensional ground-space
+bridge gives the first Hamiltonian-level LSM statement:
+
+```lean
+theorem finite_size_LSM
+    (hL : ¬ orderOf A.phase ∣ L)
+    (hunique : UniqueGroundStateLine Ham.groundSpace)
+    (hleft :
+      SymmetryPreservesGroundSpace Ham
+        (tensorPowerAnomaly (L := L) A).left.toLinearMap)
+    (hright :
+      SymmetryPreservesGroundSpace Ham
+        (tensorPowerAnomaly (L := L) A).right.toLinearMap) :
+    False
+```
+
+This is an abstract ground-state-line LSM theorem.  It does not yet formalize
+spectral gaps, locality, or the derivation of `groundSpace` from the spectrum
+of `Ham.op`.

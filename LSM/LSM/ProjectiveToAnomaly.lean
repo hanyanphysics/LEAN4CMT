@@ -1,5 +1,5 @@
 import LSM.Cohomology.ProjectiveRep
-import LSM.LSM.Hamiltonian
+import LSM.LSM.SpectralGroundSpace
 
 /-!
 # From projective symmetry to finite-size anomaly
@@ -135,5 +135,28 @@ theorem finite_size_LSM_from_projective_rep_tensorPower
   exact finite_size_LSM_from_projective_rep ρ w Ham hL hunique
     (by simpa [tensorPowerAnomaly, projective_rep_gives_local_anomaly] using hleft)
     (by simpa [tensorPowerAnomaly, projective_rep_gives_local_anomaly] using hright)
+
+/--
+Projective-symmetry finite-size LSM theorem with the physical symmetry
+assumptions written as commutation with the Hamiltonian operator on the chosen
+energy eigenspace.
+-/
+theorem finite_size_LSM_from_projective_rep_of_commuting_symmetries
+    {L : ℕ} (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ)
+    (HamOp : ChainHilbert L H →ₗ[ℂ] ChainHilbert L H) (E0 : ℂ)
+    (hL : ¬ orderOf (CommutatorPhase ρ w) ∣ L)
+    (hunique : UniqueGroundStateLine (EigenspaceSet HamOp E0))
+    (hleft_comm :
+      (tensorPowerOperator (L := L) (ρ.ρ w.g)).toLinearMap.comp HamOp =
+        HamOp.comp (tensorPowerOperator (L := L) (ρ.ρ w.g)).toLinearMap)
+    (hright_comm :
+      (tensorPowerOperator (L := L) (ρ.ρ w.h)).toLinearMap.comp HamOp =
+        HamOp.comp (tensorPowerOperator (L := L) (ρ.ρ w.h)).toLinearMap) :
+    False :=
+  finite_size_LSM_of_commuting_symmetries
+    (projective_rep_gives_local_anomaly ρ w) HamOp E0
+    (by simpa using hL) hunique
+    (by simpa [tensorPowerAnomaly, projective_rep_gives_local_anomaly] using hleft_comm)
+    (by simpa [tensorPowerAnomaly, projective_rep_gives_local_anomaly] using hright_comm)
 
 end LSM

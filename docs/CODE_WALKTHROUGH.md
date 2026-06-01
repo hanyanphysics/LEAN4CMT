@@ -27,6 +27,7 @@ import LSM.LSM.InvariantSubspace
 import LSM.LSM.FiniteSizeAnomaly
 import LSM.LSM.GroundSpace
 import LSM.LSM.Hamiltonian
+import LSM.LSM.SpectralGroundSpace
 import LSM.LSM.ProjectiveToAnomaly
 ```
 
@@ -604,6 +605,54 @@ This is not yet a spectral-gap theorem.  It is an abstract ground-state-line
 LSM obstruction: finite-size anomaly plus incompatible chain length plus a
 symmetry-preserved unique ground-state line gives a contradiction.
 
+## `LSM/LSM/SpectralGroundSpace.lean`
+
+This file adds the lightweight Hamiltonian/eigenspace bridge.  It does not
+formalize lowest energy, self-adjointness, or spectral gaps.
+
+The selected eigenspace is represented as a set:
+
+```lean
+def EigenspaceSet (T : H →ₗ[ℂ] H) (E : ℂ) : Set H :=
+  {ψ : H | T ψ = E • ψ}
+```
+
+The key theorem is:
+
+```lean
+theorem invariant_eigenspace_of_commute
+    (hcomm : U.comp T = T.comp U) :
+    InvariantUnder U (EigenspaceSet T E)
+```
+
+Physics meaning: if `U` is a symmetry of the Hamiltonian operator `T`, then
+`U` maps each energy-`E` eigenspace into itself.
+
+The file also packages a primitive selected ground sector:
+
+```lean
+structure SpectralGroundSpaceData where
+  op : H →ₗ[ℂ] H
+  energy : ℂ
+  groundSpace : Set H
+  groundSpace_eq_eigenspace :
+    groundSpace = EigenspaceSet op energy
+```
+
+The generic finite-size theorem using commutation with the Hamiltonian is:
+
+```lean
+theorem finite_size_LSM_of_commuting_symmetries
+    (A : FiniteSizeAnomaly H)
+    (HamOp : ChainHilbert L H →ₗ[ℂ] ChainHilbert L H)
+    (E0 : ℂ)
+    (hL : ¬ orderOf A.phase ∣ L)
+    (hunique : UniqueGroundStateLine (EigenspaceSet HamOp E0))
+    (hleft_comm : U_left.comp HamOp = HamOp.comp U_left)
+    (hright_comm : U_right.comp HamOp = HamOp.comp U_right) :
+    False
+```
+
 ## `LSM/LSM/ProjectiveToAnomaly.lean`
 
 This file connects the projective-symmetry branch to the finite-size anomaly
@@ -674,3 +723,23 @@ In physics language, a commuting projective symmetry pair supplies the anomaly
 phase, and the existing finite-size theorem rules out a unique
 symmetry-preserved ground-state ray when the chain length is incompatible with
 that anomaly period.
+
+The strongest current theorem removes the manual ground-sector preservation
+assumption and instead assumes that the finite-chain symmetry operators commute
+with the Hamiltonian operator on the chosen energy eigenspace:
+
+```lean
+theorem finite_size_LSM_from_projective_rep_of_commuting_symmetries
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ)
+    (HamOp : ChainHilbert L H →ₗ[ℂ] ChainHilbert L H)
+    (E0 : ℂ)
+    (hL : ¬ orderOf (CommutatorPhase ρ w) ∣ L)
+    (hunique : UniqueGroundStateLine (EigenspaceSet HamOp E0))
+    (hleft_comm : U_g.comp HamOp = HamOp.comp U_g)
+    (hright_comm : U_h.comp HamOp = HamOp.comp U_h) :
+    False
+```
+
+Here `U_g` and `U_h` are the tensor-power representatives of the two
+projective symmetry elements.  The theorem still treats `E0` as a selected
+ground energy; it does not prove a lowest-energy property.

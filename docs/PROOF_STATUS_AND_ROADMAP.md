@@ -415,6 +415,58 @@ This is a genuine abstract ground-state-line LSM statement, but it still treats
 the ground space as primitive and does not yet derive it from spectra, locality,
 or a gap assumption.
 
+### Lightweight Eigenspace Preservation Layer
+
+File:
+
+```text
+LSM/LSM/SpectralGroundSpace.lean
+```
+
+Completed:
+
+- Defined the ordinary energy-`E` eigenspace as a set:
+
+```lean
+def EigenspaceSet (T : H →ₗ[ℂ] H) (E : ℂ) : Set H :=
+  {ψ : H | T ψ = E • ψ}
+```
+
+- Proved that a commuting symmetry preserves each eigenspace:
+
+```lean
+theorem invariant_eigenspace_of_commute
+    (hcomm : U.comp T = T.comp U) :
+    InvariantUnder U (EigenspaceSet T E)
+```
+
+- Added `SpectralGroundSpaceData`, which identifies a selected primitive
+  ground-state sector with an eigenspace without formalizing lowest energy.
+- Proved the generic finite-size theorem with symmetry assumptions stated as
+  commutation with the Hamiltonian operator:
+
+```lean
+theorem finite_size_LSM_of_commuting_symmetries
+    (A : FiniteSizeAnomaly H)
+    (HamOp : ChainHilbert L H →ₗ[ℂ] ChainHilbert L H)
+    (E0 : ℂ)
+    (hL : ¬ orderOf A.phase ∣ L)
+    (hunique : UniqueGroundStateLine (EigenspaceSet HamOp E0))
+    (hleft_comm : U_left.comp HamOp = HamOp.comp U_left)
+    (hright_comm : U_right.comp HamOp = HamOp.comp U_right) :
+    False
+```
+
+Physics meaning:
+
+```text
+finite-size anomaly
++ unique selected energy-sector ray
++ finite-chain anomaly symmetries commute with the Hamiltonian
++ chain length incompatible with anomaly period
+=> contradiction
+```
+
 ### Projective Symmetry to Anomaly Bridge
 
 File:
@@ -483,6 +535,31 @@ commuting projective onsite symmetry pair
    when the chain length is incompatible with the anomaly period
 ```
 
+- Proved the strongest current projective-symmetry theorem, where the physical
+  symmetry assumptions are written as commutation with the Hamiltonian:
+
+```lean
+theorem finite_size_LSM_from_projective_rep_of_commuting_symmetries
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ)
+    (HamOp : ChainHilbert L H →ₗ[ℂ] ChainHilbert L H)
+    (E0 : ℂ)
+    (hL : ¬ orderOf (CommutatorPhase ρ w) ∣ L)
+    (hunique : UniqueGroundStateLine (EigenspaceSet HamOp E0))
+    (hleft_comm : U_g.comp HamOp = HamOp.comp U_g)
+    (hright_comm : U_h.comp HamOp = HamOp.comp U_h) :
+    False
+```
+
+Physics meaning:
+
+```text
+commuting projective onsite symmetry pair
+=> anomaly phase
+=> if the finite-chain symmetries commute with H,
+   they preserve the selected energy eigenspace
+=> no unique ground-state ray at incompatible chain length
+```
+
 ## Key Proof Idea
 
 The false statement remains:
@@ -512,17 +589,18 @@ projective.
 
 ## Recommended Next Implementation Plan
 
-### Step 1: Refine the Hamiltonian Interface
+### Step 1: Choose the Next Physics Layer
 
 The projective-symmetry-to-anomaly bridge, tensor-power anomaly, invariant-line
-bridge, and abstract ground-state-line LSM theorem are now available.  The next
-target is to connect the primitive `groundSpace` field to more physical
-Hamiltonian data in one of two ways:
+bridge, abstract ground-state-line LSM theorem, and commutation-to-eigenspace
+bridge are now available.  The next target is one of:
 
-1. add an abstract eigenspace/minimal-energy interface for finite-dimensional
-   Hamiltonians; or
+1. instantiate the projective anomaly with a concrete finite-dimensional
+   clock/shift or cyclic-group model;
 2. construct a more physical translation/twist pair and prove its commutator
-   phase is `omega ^ L`.
+   phase is `omega ^ L`; or
+3. refine the Hamiltonian layer toward self-adjointness, real energies, and
+   eventually spectral gaps.
 
 The obstruction then requires:
 
@@ -537,5 +615,5 @@ n does not divide L
 ```
 
 This finite-size route now goes beyond product states and reaches an abstract
-Hamiltonian ground-state-line theorem.  It still does not include locality,
-spectral gaps, or a derivation of the ground space from spectral theory.
+Hamiltonian eigenspace theorem.  It still does not include locality, spectral
+gaps, or a proof that the selected energy is the lowest spectral value.

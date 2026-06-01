@@ -52,6 +52,11 @@ The repository currently contains:
   `cocycle g h * (cocycle h g)⁻¹`.
 - A proved projective-symmetry version of the abstract finite-size LSM
   obstruction.
+- A lightweight eigenspace bridge: if a symmetry operator commutes with a
+  Hamiltonian operator, then it preserves every selected energy eigenspace.
+- A projective finite-size LSM theorem whose symmetry assumptions are written
+  as commutation with the Hamiltonian operator, rather than as manually assumed
+  ground-sector preservation.
 
 The latest checked build completed successfully:
 
@@ -197,6 +202,35 @@ anomaly phase.  If the chain length is incompatible with that anomaly period,
 then a unique ground-state ray preserved by the corresponding finite-chain
 symmetries is impossible.
 
+The lightweight eigenspace bridge is in `LSM/LSM/SpectralGroundSpace.lean`:
+
+```lean
+def EigenspaceSet (T : H →ₗ[ℂ] H) (E : ℂ) : Set H :=
+  {ψ : H | T ψ = E • ψ}
+
+theorem invariant_eigenspace_of_commute
+    (hcomm : U.comp T = T.comp U) :
+    InvariantUnder U (EigenspaceSet T E)
+```
+
+This lets the projective finite-size theorem be stated with Hamiltonian
+commutation assumptions:
+
+```lean
+theorem finite_size_LSM_from_projective_rep_of_commuting_symmetries
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ)
+    (HamOp : ChainHilbert L H →ₗ[ℂ] ChainHilbert L H)
+    (E0 : ℂ)
+    (hL : ¬ orderOf (CommutatorPhase ρ w) ∣ L)
+    (hunique : UniqueGroundStateLine (EigenspaceSet HamOp E0))
+    (hleft_comm : U_g.comp HamOp = HamOp.comp U_g)
+    (hright_comm : U_h.comp HamOp = HamOp.comp U_h) :
+    False
+```
+
+Here `E0` is a selected energy value.  The theorem does not prove that `E0` is
+the lowest energy; that remains external data at this stage.
+
 ## Repository Layout
 
 ```text
@@ -219,6 +253,7 @@ LSM/
     InvariantSubspace.lean
     GroundSpace.lean
     Hamiltonian.lean
+    SpectralGroundSpace.lean
     ProjectiveToAnomaly.lean
 docs/
   BUILD_AND_USAGE.md
@@ -273,8 +308,7 @@ The projective-representation interface has been strengthened to:
 cocycle : G → G → ℂˣ
 ```
 
-The next major task is to make the ground-state assumptions more physical:
-derive preservation of the ground-state sector from commutation with a
-Hamiltonian, or derive the primitive `groundSpace` field from an eigenspace
-interface.  Locality, spectral gaps, and thermodynamic limits remain later
-extensions.
+The next major task is to choose between making an explicit finite-dimensional
+projective example, such as a clock/shift pair, or refining the Hamiltonian
+interface further.  Locality, spectral gaps, and thermodynamic limits remain
+later extensions.

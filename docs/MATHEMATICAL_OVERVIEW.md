@@ -398,6 +398,37 @@ This is an abstract ground-state-line LSM theorem.  It does not yet formalize
 spectral gaps, locality, or the derivation of `groundSpace` from the spectrum
 of `Ham.op`.
 
+## Eigenspace Preservation
+
+The repository now includes the elementary Hamiltonian bridge needed to replace
+manual ground-sector preservation assumptions by commutation assumptions.
+
+The selected energy eigenspace is:
+
+```lean
+def EigenspaceSet (T : H →ₗ[ℂ] H) (E : ℂ) : Set H :=
+  {ψ : H | T ψ = E • ψ}
+```
+
+If a symmetry operator commutes with the Hamiltonian operator, then it
+preserves that eigenspace:
+
+```lean
+theorem invariant_eigenspace_of_commute
+    (hcomm : U.comp T = T.comp U) :
+    InvariantUnder U (EigenspaceSet T E)
+```
+
+Physics meaning:
+
+```text
+[U, H] = 0
+=> U maps energy-E states to energy-E states
+```
+
+This is not yet a full spectral theorem.  The chosen value `E` can be treated
+as the ground energy only as external data.
+
 ## Projective Symmetry to Anomaly
 
 The projective-symmetry branch is now connected to the finite-size anomaly
@@ -447,3 +478,31 @@ In physics language: a commuting pair of projective onsite symmetries supplies
 the anomaly phase directly.  If the finite chain length is incompatible with
 the anomaly period, then a unique ground-state ray preserved by those
 finite-chain symmetries is impossible.
+
+Combining this with eigenspace preservation gives the strongest current
+physics-facing theorem:
+
+```lean
+theorem finite_size_LSM_from_projective_rep_of_commuting_symmetries
+    (ρ : ProjectiveRep G H) (w : ProjectivePhaseWitness ρ)
+    (HamOp : ChainHilbert L H →ₗ[ℂ] ChainHilbert L H)
+    (E0 : ℂ)
+    (hL : ¬ orderOf (CommutatorPhase ρ w) ∣ L)
+    (hunique : UniqueGroundStateLine (EigenspaceSet HamOp E0))
+    (hleft_comm : U_g.comp HamOp = HamOp.comp U_g)
+    (hright_comm : U_h.comp HamOp = HamOp.comp U_h) :
+    False
+```
+
+In physics language:
+
+```text
+projective anomaly
++ incompatible chain length
++ unique selected ground-state ray
++ finite-chain symmetry operators commute with H
+=> contradiction
+```
+
+The theorem still does not prove that `E0` is the lowest energy, nor does it
+formalize locality, spectral gaps, or thermodynamic limits.

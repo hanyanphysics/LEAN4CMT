@@ -283,6 +283,18 @@ then applying both sides of the commutation relation to `v` forces:
 ω ^ L = 1
 ```
 
+The code also proves the bridge from a unique invariant state line to this
+common-eigenvector hypothesis.  Abstractly, a predicate `State` represents the
+relevant one-dimensional sector.  If every `State` vector lies in the span of a
+nonzero vector `v`, and both anomaly operators preserve `State`, then `v` is a
+common eigenvector:
+
+```lean
+theorem of_unique_invariant_state_line :
+    UniqueInvariantStateLineFor left right State v →
+    CommonEigenvectorFor left right v
+```
+
 Therefore the code proves:
 
 ```lean
@@ -333,8 +345,16 @@ noncomputable def tensorPowerAnomaly
     FiniteSizeAnomaly (ChainHilbert L H)
 ```
 
+Combining the tensor-power construction, the invariant-line bridge, and the
+finite-order arithmetic gives:
+
+```lean
+theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_order_not_dvd :
+    ¬ orderOf A.phase ∣ L →
+    ¬ ∃ (State : ChainHilbert L H → Prop) (Ψ : ChainHilbert L H),
+      (tensorPowerAnomaly (L := L) A).UniqueInvariantStateLine State Ψ
+```
+
 This is still not a full Hamiltonian LSM theorem.  The remaining
-physics-facing step is to connect this finite-chain anomalous pair to either a
-translation/twist construction or a projective-representation cocycle, then
-show that a unique symmetric ground-state line would produce the forbidden
-common eigenvector.
+physics-facing step is to connect `State` to an actual Hamiltonian ground-state
+sector, or to build a more physical translation/twist pair.

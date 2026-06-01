@@ -35,6 +35,27 @@ def CommonEigenvectorFor (left right : H ≃ₗ[ℂ] H) (v : H) : Prop :=
       left v = (χLeft : ℂ) • v ∧ right v = (χRight : ℂ) • v
 
 /--
+A nonzero line preserved by two invertible operators.
+-/
+def InvariantStateLineFor (left right : H ≃ₗ[ℂ] H) (v : H) : Prop :=
+  v ≠ 0 ∧ left v ∈ ℂ ∙ v ∧ right v ∈ ℂ ∙ v
+
+/--
+An abstract unique invariant state line.
+
+`State` is an abstract predicate for the relevant physical subspace, for
+example a ground-state subspace or a symmetric state sector.  The predicate
+says that all such states lie in the line spanned by `v`, and that both anomaly
+operators preserve the predicate.
+-/
+def UniqueInvariantStateLineFor
+    (left right : H ≃ₗ[ℂ] H) (State : H → Prop) (v : H) : Prop :=
+  v ≠ 0 ∧ State v ∧
+    (∀ w, State w → w ∈ ℂ ∙ v) ∧
+    (∀ w, State w → State (left w)) ∧
+    (∀ w, State w → State (right w))
+
+/--
 A finite-size anomaly pair: two invertible operators whose commutator is a
 scalar phase.
 -/
@@ -136,6 +157,45 @@ noncomputable def tensorPowerAnomaly {L : ℕ} (A : FiniteSizeAnomaly H) :
 namespace CommonEigenvectorFor
 
 /--
+An invariant nonzero line gives a common eigenvector.  The eigenvalues are
+nonzero because the operators are invertible.
+-/
+theorem of_invariant_state_line
+    (left right : H ≃ₗ[ℂ] H) {v : H}
+    (hline : InvariantStateLineFor left right v) :
+    CommonEigenvectorFor left right v := by
+  rcases hline with ⟨hv_ne, hleft_mem, hright_mem⟩
+  rcases Submodule.mem_span_singleton.mp hleft_mem with ⟨χLeft, hχLeft⟩
+  rcases Submodule.mem_span_singleton.mp hright_mem with ⟨χRight, hχRight⟩
+  have hleft_ne : left v ≠ 0 := by
+    intro hzero
+    exact hv_ne (left.injective (by simpa using hzero))
+  have hright_ne : right v ≠ 0 := by
+    intro hzero
+    exact hv_ne (right.injective (by simpa using hzero))
+  have hχLeft_ne : χLeft ≠ 0 := by
+    intro hzero
+    exact hleft_ne (by simpa [hzero] using hχLeft.symm)
+  have hχRight_ne : χRight ≠ 0 := by
+    intro hzero
+    exact hright_ne (by simpa [hzero] using hχRight.symm)
+  refine ⟨hv_ne, Units.mk0 χLeft hχLeft_ne, Units.mk0 χRight hχRight_ne, ?_, ?_⟩
+  · simpa using hχLeft.symm
+  · simpa using hχRight.symm
+
+/--
+An abstract unique invariant state line gives a common eigenvector of the
+operators preserving it.
+-/
+theorem of_unique_invariant_state_line
+    (left right : H ≃ₗ[ℂ] H) {State : H → Prop} {v : H}
+    (hline : UniqueInvariantStateLineFor left right State v) :
+    CommonEigenvectorFor left right v := by
+  rcases hline with ⟨hv_ne, hv_state, hspan, hleft, hright⟩
+  exact of_invariant_state_line left right
+    ⟨hv_ne, hspan (left v) (hleft v hv_state), hspan (right v) (hright v hv_state)⟩
+
+/--
 If two invertible operators commute up to a scalar phase and have a nonzero
 common eigenvector, then the scalar phase must be trivial.
 -/
@@ -186,6 +246,34 @@ theorem no_common_eigenvector_of_phase_ne_one
   exact hphase (phase_eq_one_of_commutation left right phase hcomm hv)
 
 /--
+A nontrivial commutator phase forbids an invariant nonzero state line.
+-/
+theorem no_invariant_state_line_of_phase_ne_one
+    (left right : H ≃ₗ[ℂ] H) (phase : ℂˣ)
+    (hcomm :
+      left.toLinearMap.comp right.toLinearMap =
+        (phase : ℂ) • right.toLinearMap.comp left.toLinearMap)
+    (hphase : phase ≠ 1) :
+    ¬ ∃ v : H, InvariantStateLineFor left right v := by
+  rintro ⟨v, hline⟩
+  exact no_common_eigenvector_of_phase_ne_one left right phase hcomm hphase
+    ⟨v, of_invariant_state_line left right hline⟩
+
+/--
+A nontrivial commutator phase forbids a unique invariant state line.
+-/
+theorem no_unique_invariant_state_line_of_phase_ne_one
+    (left right : H ≃ₗ[ℂ] H) (phase : ℂˣ)
+    (hcomm :
+      left.toLinearMap.comp right.toLinearMap =
+        (phase : ℂ) • right.toLinearMap.comp left.toLinearMap)
+    (hphase : phase ≠ 1) :
+    ¬ ∃ (State : H → Prop) (v : H), UniqueInvariantStateLineFor left right State v := by
+  rintro ⟨State, v, hline⟩
+  exact no_common_eigenvector_of_phase_ne_one left right phase hcomm hphase
+    ⟨v, of_unique_invariant_state_line left right hline⟩
+
+/--
 Finite-size anomaly form: if the commutator phase is `ω ^ L` and this power is
 nontrivial, then no nonzero common eigenvector exists.
 -/
@@ -229,6 +317,28 @@ namespace FiniteSizeAnomaly
 def CommonEigenvector (A : FiniteSizeAnomaly H) (v : H) : Prop :=
   CommonEigenvectorFor A.left A.right v
 
+/-- Invariant state-line predicate for a packaged finite-size anomaly pair. -/
+def InvariantStateLine (A : FiniteSizeAnomaly H) (v : H) : Prop :=
+  InvariantStateLineFor A.left A.right v
+
+/-- Unique invariant state-line predicate for a packaged finite-size anomaly pair. -/
+def UniqueInvariantStateLine (A : FiniteSizeAnomaly H) (State : H → Prop) (v : H) :
+    Prop :=
+  UniqueInvariantStateLineFor A.left A.right State v
+
+/-- An invariant line for a packaged anomaly pair gives a common eigenvector. -/
+theorem commonEigenvector_of_invariant_state_line
+    (A : FiniteSizeAnomaly H) {v : H} (hline : A.InvariantStateLine v) :
+    A.CommonEigenvector v :=
+  CommonEigenvectorFor.of_invariant_state_line A.left A.right hline
+
+/-- A unique invariant state line for a packaged anomaly pair gives a common eigenvector. -/
+theorem commonEigenvector_of_unique_invariant_state_line
+    (A : FiniteSizeAnomaly H) {State : H → Prop} {v : H}
+    (hline : A.UniqueInvariantStateLine State v) :
+    A.CommonEigenvector v :=
+  CommonEigenvectorFor.of_unique_invariant_state_line A.left A.right hline
+
 /--
 A packaged anomaly pair with a common eigenvector must have trivial phase.
 -/
@@ -247,6 +357,22 @@ theorem no_common_eigenvector_of_phase_ne_one
   rintro ⟨v, hv⟩
   exact hphase (A.phase_eq_one_of_common_eigenvector hv)
 
+/-- A nontrivial packaged anomaly phase forbids an invariant state line. -/
+theorem no_invariant_state_line_of_phase_ne_one
+    (A : FiniteSizeAnomaly H) (hphase : A.phase ≠ 1) :
+    ¬ ∃ v : H, A.InvariantStateLine v := by
+  rintro ⟨v, hline⟩
+  exact A.no_common_eigenvector_of_phase_ne_one hphase
+    ⟨v, A.commonEigenvector_of_invariant_state_line hline⟩
+
+/-- A nontrivial packaged anomaly phase forbids a unique invariant state line. -/
+theorem no_unique_invariant_state_line_of_phase_ne_one
+    (A : FiniteSizeAnomaly H) (hphase : A.phase ≠ 1) :
+    ¬ ∃ (State : H → Prop) (v : H), A.UniqueInvariantStateLine State v := by
+  rintro ⟨State, v, hline⟩
+  exact A.no_common_eigenvector_of_phase_ne_one hphase
+    ⟨v, A.commonEigenvector_of_unique_invariant_state_line hline⟩
+
 end FiniteSizeAnomaly
 
 /--
@@ -260,12 +386,54 @@ theorem tensorPowerAnomaly_no_common_eigenvector_of_phase_ne_one
     (tensorPowerAnomaly (L := L) A) hphase
 
 /--
+The concrete tensor-power anomaly obstructs invariant state lines whenever the
+finite-chain phase `A.phase ^ L` is nontrivial.
+-/
+theorem tensorPowerAnomaly_no_invariant_state_line_of_phase_ne_one
+    {L : ℕ} (A : FiniteSizeAnomaly H) (hphase : A.phase ^ L ≠ 1) :
+    ¬ ∃ Ψ : ChainHilbert L H, (tensorPowerAnomaly (L := L) A).InvariantStateLine Ψ :=
+  FiniteSizeAnomaly.no_invariant_state_line_of_phase_ne_one
+    (tensorPowerAnomaly (L := L) A) hphase
+
+/--
+The concrete tensor-power anomaly obstructs unique invariant state lines
+whenever the finite-chain phase `A.phase ^ L` is nontrivial.
+-/
+theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_phase_ne_one
+    {L : ℕ} (A : FiniteSizeAnomaly H) (hphase : A.phase ^ L ≠ 1) :
+    ¬ ∃ (State : ChainHilbert L H → Prop) (Ψ : ChainHilbert L H),
+      (tensorPowerAnomaly (L := L) A).UniqueInvariantStateLine State Ψ :=
+  FiniteSizeAnomaly.no_unique_invariant_state_line_of_phase_ne_one
+    (tensorPowerAnomaly (L := L) A) hphase
+
+/--
 Finite-order form for the concrete tensor-power anomaly.
 -/
 theorem tensorPowerAnomaly_no_common_eigenvector_of_order_not_dvd
     {L : ℕ} (A : FiniteSizeAnomaly H) (hL : ¬ orderOf A.phase ∣ L) :
     ¬ ∃ Ψ : ChainHilbert L H, (tensorPowerAnomaly (L := L) A).CommonEigenvector Ψ :=
   tensorPowerAnomaly_no_common_eigenvector_of_phase_ne_one
+    (L := L) A (CommonEigenvectorFor.phase_power_ne_one_of_order_not_dvd A.phase hL)
+
+/--
+Finite-order form for the concrete tensor-power anomaly obstruction to
+invariant state lines.
+-/
+theorem tensorPowerAnomaly_no_invariant_state_line_of_order_not_dvd
+    {L : ℕ} (A : FiniteSizeAnomaly H) (hL : ¬ orderOf A.phase ∣ L) :
+    ¬ ∃ Ψ : ChainHilbert L H, (tensorPowerAnomaly (L := L) A).InvariantStateLine Ψ :=
+  tensorPowerAnomaly_no_invariant_state_line_of_phase_ne_one
+    (L := L) A (CommonEigenvectorFor.phase_power_ne_one_of_order_not_dvd A.phase hL)
+
+/--
+Finite-order form for the concrete tensor-power anomaly obstruction to unique
+invariant state lines.
+-/
+theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_order_not_dvd
+    {L : ℕ} (A : FiniteSizeAnomaly H) (hL : ¬ orderOf A.phase ∣ L) :
+    ¬ ∃ (State : ChainHilbert L H → Prop) (Ψ : ChainHilbert L H),
+      (tensorPowerAnomaly (L := L) A).UniqueInvariantStateLine State Ψ :=
+  tensorPowerAnomaly_no_unique_invariant_state_line_of_phase_ne_one
     (L := L) A (CommonEigenvectorFor.phase_power_ne_one_of_order_not_dvd A.phase hL)
 
 end LSM

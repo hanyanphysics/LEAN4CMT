@@ -233,8 +233,19 @@ LSM/LSM/FiniteSizeAnomaly.lean
 Completed:
 
 - Defined `CommonEigenvectorFor` for two invertible linear operators.
+- Defined `InvariantStateLineFor` and `UniqueInvariantStateLineFor`, abstract
+  line-level substitutes for a future unique symmetric ground-state sector.
 - Defined `FiniteSizeAnomaly`, a packaged pair of operators satisfying a
   scalar commutation relation.
+- Proved the bridge from a unique invariant state line to a common
+  eigenvector:
+
+```lean
+theorem of_unique_invariant_state_line :
+    UniqueInvariantStateLineFor left right State v →
+    CommonEigenvectorFor left right v
+```
+
 - Proved that a nonzero common eigenvector forces the scalar commutator phase
   to be trivial:
 
@@ -307,11 +318,15 @@ theorem tensorPowerAnomaly_no_common_eigenvector_of_order_not_dvd :
     ¬ orderOf A.phase ∣ L →
     ¬ ∃ Ψ : ChainHilbert L H,
       (tensorPowerAnomaly (L := L) A).CommonEigenvector Ψ
+
+theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_order_not_dvd :
+    ¬ orderOf A.phase ∣ L →
+    ¬ ∃ (State : ChainHilbert L H → Prop) (Ψ : ChainHilbert L H),
+      (tensorPowerAnomaly (L := L) A).UniqueInvariantStateLine State Ψ
 ```
 
 This route-1 result applies to arbitrary chain vectors, not only product
-states, provided the relevant physical state would be a common eigenvector of
-the two tensor-power operators.
+states, at the level of an abstract unique invariant state line.
 
 ## Key Proof Idea
 
@@ -344,14 +359,15 @@ projective.
 
 ### Step 1: Connect the Anomaly Pair to Physics Data
 
-The tensor-power symmetry-flux construction is now available.  The next target
-is to connect this algebraic pair to physics data in one of two ways:
+The tensor-power symmetry-flux construction and the unique-line bridge are now
+available.  The next target is to connect this algebraic pair to physics data
+in one of two ways:
 
 1. construct a more physical translation/twist pair and prove its commutator
    phase is `omega ^ L`; or
 2. derive a local anomalous pair from a projective-representation cocycle and
-   show that a unique symmetric ground-state line gives the required common
-   eigenvector.
+   define a Hamiltonian/ground-state predicate that instantiates
+   `UniqueInvariantStateLine`.
 
 The obstruction then requires:
 

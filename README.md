@@ -10,7 +10,7 @@ repository contains both a local-factor version and a tensor-level version for
 complex local state spaces.  It also contains a finite-size anomaly
 construction: a local anomalous symmetry-flux pair can be tensor-powered over
 `L` sites, producing a finite-chain commutator phase `ω ^ L` and the associated
-common-eigenvector obstruction.
+obstruction to a unique invariant state line.
 
 The project is intentionally finite-dimensional.  It avoids infinite Hilbert
 spaces, spectral theory, thermodynamic limits, and analytic gap assumptions.
@@ -43,6 +43,8 @@ The repository currently contains:
   the finite-order condition `orderOf ω ∤ L`.
 - A concrete tensor-power construction: local `u v = ω v u` implies global
   `U V = ω ^ L V U` on `ChainHilbert L H`.
+- A proved bridge from a unique invariant state line to the common-eigenvector
+  hypothesis used by the finite-size anomaly obstruction.
 
 The latest checked build completed successfully:
 
@@ -141,6 +143,19 @@ noncomputable def tensorPowerAnomaly
     FiniteSizeAnomaly (ChainHilbert L H)
 ```
 
+The route-1 bridge from a unique invariant state line to the anomaly
+obstruction is also proved:
+
+```lean
+theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_order_not_dvd
+    (hL : ¬ orderOf A.phase ∣ L) :
+    ¬ ∃ (State : ChainHilbert L H → Prop) (Ψ : ChainHilbert L H),
+      (tensorPowerAnomaly (L := L) A).UniqueInvariantStateLine State Ψ
+```
+
+Here `State` is an abstract predicate for the relevant one-dimensional sector,
+for example a future ground-state subspace or symmetric ground-state sector.
+
 ## Repository Layout
 
 ```text
@@ -213,7 +228,7 @@ The projective-representation interface has been strengthened to:
 cocycle : G → G → ℂˣ
 ```
 
-The next major task is to connect this tensor-power anomaly to a more physical
-source: either construct an explicit translation/twist pair, or derive a local
-anomalous pair from a projective representation/cocycle and relate a unique
-symmetric ground-state line to the common-eigenvector hypothesis.
+The next major task is to connect this tensor-power anomaly to more physical
+data: either construct an explicit translation/twist pair, or introduce a
+Hamiltonian/ground-state predicate and prove that the physical assumptions
+instantiate `UniqueInvariantStateLine`.

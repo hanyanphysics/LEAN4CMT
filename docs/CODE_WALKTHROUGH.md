@@ -401,6 +401,29 @@ This is stronger than fixed-vector symmetry in the right direction for physics:
 a unique invariant ground-state line would make the ground vector a common
 eigenvector, possibly with nontrivial eigenvalues.
 
+The file also defines the invariant-line bridge predicates:
+
+```lean
+def InvariantStateLineFor (left right : H ≃ₗ[ℂ] H) (v : H) : Prop :=
+  v ≠ 0 ∧ left v ∈ ℂ ∙ v ∧ right v ∈ ℂ ∙ v
+
+def UniqueInvariantStateLineFor
+    (left right : H ≃ₗ[ℂ] H) (State : H → Prop) (v : H) : Prop :=
+  v ≠ 0 ∧ State v ∧
+    (∀ w, State w → w ∈ ℂ ∙ v) ∧
+    (∀ w, State w → State (left w)) ∧
+    (∀ w, State w → State (right w))
+```
+
+Here `State` is an abstract predicate for the relevant physical sector.  The
+proved bridge is:
+
+```lean
+theorem of_unique_invariant_state_line :
+    UniqueInvariantStateLineFor left right State v →
+    CommonEigenvectorFor left right v
+```
+
 The packaged anomaly interface is:
 
 ```lean
@@ -488,4 +511,9 @@ theorem tensorPowerAnomaly_no_common_eigenvector_of_order_not_dvd :
     ¬ orderOf A.phase ∣ L →
     ¬ ∃ Ψ : ChainHilbert L H,
       (tensorPowerAnomaly (L := L) A).CommonEigenvector Ψ
+
+theorem tensorPowerAnomaly_no_unique_invariant_state_line_of_order_not_dvd :
+    ¬ orderOf A.phase ∣ L →
+    ¬ ∃ (State : ChainHilbert L H → Prop) (Ψ : ChainHilbert L H),
+      (tensorPowerAnomaly (L := L) A).UniqueInvariantStateLine State Ψ
 ```

@@ -7,9 +7,10 @@ The current repository focuses on a deliberately small theorem: in a finite
 periodic chain, a nonzero translation-invariant product state cannot be
 symmetric under a projective on-site symmetry whose cocycle is nontrivial.  The
 repository contains both a local-factor version and a tensor-level version for
-complex local state spaces.  It also contains the first abstract finite-size
-anomaly obstruction: if two finite-chain symmetry operators commute only up to
-a nontrivial phase, then they cannot have a nonzero common eigenvector.
+complex local state spaces.  It also contains a finite-size anomaly
+construction: a local anomalous symmetry-flux pair can be tensor-powered over
+`L` sites, producing a finite-chain commutator phase `ω ^ L` and the associated
+common-eigenvector obstruction.
 
 The project is intentionally finite-dimensional.  It avoids infinite Hilbert
 spaces, spectral theory, thermodynamic limits, and analytic gap assumptions.
@@ -40,6 +41,8 @@ The repository currently contains:
 - A proved tensor-level toy LSM obstruction under `¬ ρ.CoboundaryCocycle`.
 - A proved abstract finite-size anomaly obstruction under `ω ^ L ≠ 1`, plus
   the finite-order condition `orderOf ω ∤ L`.
+- A concrete tensor-power construction: local `u v = ω v u` implies global
+  `U V = ω ^ L V U` on `ChainHilbert L H`.
 
 The latest checked build completed successfully:
 
@@ -115,6 +118,29 @@ In words: if the finite-size commutator phase is nontrivial, then even a
 one-dimensional invariant state space is impossible, because such a state
 would give a nonzero common eigenvector.
 
+The concrete tensor-power construction is also in
+`LSM/LSM/FiniteSizeAnomaly.lean`:
+
+```lean
+theorem tensorPowerOperator_commutation
+    (hcomm :
+      left.toLinearMap.comp right.toLinearMap =
+        (ω : ℂ) • right.toLinearMap.comp left.toLinearMap) :
+    (tensorPowerOperator (L := L) left).toLinearMap.comp
+        (tensorPowerOperator (L := L) right).toLinearMap =
+      ((ω ^ L : ℂˣ) : ℂ) •
+        (tensorPowerOperator (L := L) right).toLinearMap.comp
+          (tensorPowerOperator (L := L) left).toLinearMap
+```
+
+The packaged version is:
+
+```lean
+noncomputable def tensorPowerAnomaly
+    {L : ℕ} (A : FiniteSizeAnomaly H) :
+    FiniteSizeAnomaly (ChainHilbert L H)
+```
+
 ## Repository Layout
 
 ```text
@@ -187,6 +213,7 @@ The projective-representation interface has been strengthened to:
 cocycle : G → G → ℂˣ
 ```
 
-The next major task is to connect the abstract finite-size anomaly theorem to
-concrete finite-chain operators by constructing the translation/twist or
-symmetry-flux pair whose commutator phase is `ω ^ L`.
+The next major task is to connect this tensor-power anomaly to a more physical
+source: either construct an explicit translation/twist pair, or derive a local
+anomalous pair from a projective representation/cocycle and relate a unique
+symmetric ground-state line to the common-eigenvector hypothesis.

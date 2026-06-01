@@ -259,11 +259,11 @@ theorem toy_lsm_global_finiteHilbert
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
 ```
 
-## Abstract Finite-Size Anomaly Route
+## Finite-Size Anomaly Route
 
-The project also now contains the first algebraic theorem for the finite-size
-phase route.  Suppose two invertible finite-chain operators `left` and `right`
-obey a projective commutation relation:
+The project also contains the first finite-size phase route.  Suppose two
+invertible finite-chain operators `left` and `right` obey a projective
+commutation relation:
 
 ```lean
 left.toLinearMap.comp right.toLinearMap =
@@ -299,7 +299,42 @@ theorem phase_power_ne_one_of_order_not_dvd
     ω ^ L ≠ 1
 ```
 
-This is not yet a full Hamiltonian LSM theorem.  The remaining physics-facing
-step is to construct concrete finite-chain operators whose commutator phase is
-`ω ^ L`, then show that a unique symmetric ground state would produce the
-forbidden common eigenvector.
+The concrete finite-chain construction starts from a local anomalous pair:
+
+```lean
+left.toLinearMap.comp right.toLinearMap =
+  (ω : ℂ) • right.toLinearMap.comp left.toLinearMap
+```
+
+The tensor-power operator acts on the chain by applying the same local operator
+at every site:
+
+```lean
+tensorPowerOperator (L := L) left : ChainHilbert L H ≃ₗ[ℂ] ChainHilbert L H
+```
+
+The code proves the expected accumulated phase:
+
+```lean
+theorem tensorPowerOperator_commutation :
+    (tensorPowerOperator (L := L) left).toLinearMap.comp
+        (tensorPowerOperator (L := L) right).toLinearMap =
+      ((ω ^ L : ℂˣ) : ℂ) •
+        (tensorPowerOperator (L := L) right).toLinearMap.comp
+          (tensorPowerOperator (L := L) left).toLinearMap
+```
+
+Equivalently, a local anomalous pair packages into an `L`-site finite-size
+anomaly:
+
+```lean
+noncomputable def tensorPowerAnomaly
+    {L : ℕ} (A : FiniteSizeAnomaly H) :
+    FiniteSizeAnomaly (ChainHilbert L H)
+```
+
+This is still not a full Hamiltonian LSM theorem.  The remaining
+physics-facing step is to connect this finite-chain anomalous pair to either a
+translation/twist construction or a projective-representation cocycle, then
+show that a unique symmetric ground-state line would produce the forbidden
+common eigenvector.

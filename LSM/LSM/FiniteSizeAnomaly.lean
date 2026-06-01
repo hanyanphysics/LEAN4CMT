@@ -1,3 +1,4 @@
+import LSM.Basic.TensorProduct
 import Mathlib.Data.Complex.Basic
 import Mathlib.Algebra.Module.Equiv.Basic
 import Mathlib.Algebra.NoZeroSMulDivisors.Basic
@@ -18,6 +19,8 @@ commutation relation with phase `ω ^ L`; the obstruction then follows from
 namespace LSM
 
 variable {H : Type*} [AddCommGroup H] [Module ℂ H]
+
+open scoped TensorProduct
 
 /--
 A nonzero vector which is a simultaneous eigenvector for two invertible linear
@@ -42,6 +45,93 @@ structure FiniteSizeAnomaly (H : Type*) [AddCommGroup H] [Module ℂ H] where
   commutation :
     left.toLinearMap.comp right.toLinearMap =
       (phase : ℂ) • right.toLinearMap.comp left.toLinearMap
+
+/--
+The tensor power of a local invertible operator on an `L`-site chain.
+-/
+noncomputable def tensorPowerOperator {L : ℕ} (op : H ≃ₗ[ℂ] H) :
+    ChainHilbert L H ≃ₗ[ℂ] ChainHilbert L H :=
+  PiTensorProduct.congr fun _ : Fin L => op
+
+@[simp]
+theorem tensorPowerOperator_tprod {L : ℕ} (op : H ≃ₗ[ℂ] H) (f : Fin L → H) :
+    tensorPowerOperator (L := L) op (PiTensorProduct.tprod ℂ f) =
+      PiTensorProduct.tprod ℂ (fun i => op (f i)) := by
+  simp [tensorPowerOperator]
+
+theorem tensorPowerOperator_toLinearMap {L : ℕ} (op : H ≃ₗ[ℂ] H) :
+    (tensorPowerOperator (L := L) op).toLinearMap =
+      PiTensorProduct.map (fun _ : Fin L => op.toLinearMap) := by
+  rfl
+
+/--
+Scaling the same local linear map at every site scales the global tensor-power
+map by the `L`th power of the scalar.
+-/
+theorem tensorPower_map_const_smul {L : ℕ} (c : ℂ) (op : H →ₗ[ℂ] H) :
+    PiTensorProduct.map (fun _ : Fin L => c • op) =
+      c ^ L • PiTensorProduct.map (fun _ : Fin L => op) := by
+  classical
+  have h :=
+    (PiTensorProduct.mapMultilinear ℂ (fun _ : Fin L => H) (fun _ : Fin L => H)).map_smul_univ
+      (fun _ : Fin L => c) (fun _ : Fin L => op)
+  simpa [PiTensorProduct.mapMultilinear, Fintype.card_fin] using h
+
+/--
+Concrete finite-chain anomaly relation.
+
+If local operators obey `left * right = ω • right * left`, then their tensor
+powers over an `L`-site chain obey the commutation relation with phase `ω ^ L`.
+-/
+theorem tensorPowerOperator_commutation {L : ℕ}
+    (left right : H ≃ₗ[ℂ] H) (ω : ℂˣ)
+    (hcomm :
+      left.toLinearMap.comp right.toLinearMap =
+        (ω : ℂ) • right.toLinearMap.comp left.toLinearMap) :
+    (tensorPowerOperator (L := L) left).toLinearMap.comp
+        (tensorPowerOperator (L := L) right).toLinearMap =
+      ((ω ^ L : ℂˣ) : ℂ) •
+        (tensorPowerOperator (L := L) right).toLinearMap.comp
+          (tensorPowerOperator (L := L) left).toLinearMap := by
+  classical
+  calc
+    (tensorPowerOperator (L := L) left).toLinearMap.comp
+        (tensorPowerOperator (L := L) right).toLinearMap
+        =
+      PiTensorProduct.map (fun _ : Fin L => left.toLinearMap.comp right.toLinearMap) := by
+        rw [tensorPowerOperator_toLinearMap, tensorPowerOperator_toLinearMap]
+        exact (PiTensorProduct.map_comp
+          (g := fun _ : Fin L => left.toLinearMap)
+          (f := fun _ : Fin L => right.toLinearMap)).symm
+    _ =
+      PiTensorProduct.map
+        (fun _ : Fin L => (ω : ℂ) • right.toLinearMap.comp left.toLinearMap) := by
+        exact congrArg
+          (fun op : H →ₗ[ℂ] H => PiTensorProduct.map (fun _ : Fin L => op)) hcomm
+    _ =
+      ((ω ^ L : ℂˣ) : ℂ) •
+        PiTensorProduct.map (fun _ : Fin L => right.toLinearMap.comp left.toLinearMap) := by
+        simpa using tensorPower_map_const_smul (L := L) (c := (ω : ℂ))
+          (op := right.toLinearMap.comp left.toLinearMap)
+    _ =
+      ((ω ^ L : ℂˣ) : ℂ) •
+        (tensorPowerOperator (L := L) right).toLinearMap.comp
+          (tensorPowerOperator (L := L) left).toLinearMap := by
+        rw [tensorPowerOperator_toLinearMap, tensorPowerOperator_toLinearMap]
+        rw [← PiTensorProduct.map_comp
+          (g := fun _ : Fin L => right.toLinearMap)
+          (f := fun _ : Fin L => left.toLinearMap)]
+
+/--
+Tensoring a local anomalous pair over `L` sites gives a concrete finite-chain
+anomalous pair whose phase is the `L`th power of the local phase.
+-/
+noncomputable def tensorPowerAnomaly {L : ℕ} (A : FiniteSizeAnomaly H) :
+    FiniteSizeAnomaly (ChainHilbert L H) where
+  left := tensorPowerOperator (L := L) A.left
+  right := tensorPowerOperator (L := L) A.right
+  phase := A.phase ^ L
+  commutation := tensorPowerOperator_commutation A.left A.right A.phase A.commutation
 
 namespace CommonEigenvectorFor
 
@@ -158,5 +248,24 @@ theorem no_common_eigenvector_of_phase_ne_one
   exact hphase (A.phase_eq_one_of_common_eigenvector hv)
 
 end FiniteSizeAnomaly
+
+/--
+The concrete tensor-power anomaly obstructs common eigenvectors whenever the
+finite-chain phase `A.phase ^ L` is nontrivial.
+-/
+theorem tensorPowerAnomaly_no_common_eigenvector_of_phase_ne_one
+    {L : ℕ} (A : FiniteSizeAnomaly H) (hphase : A.phase ^ L ≠ 1) :
+    ¬ ∃ Ψ : ChainHilbert L H, (tensorPowerAnomaly (L := L) A).CommonEigenvector Ψ :=
+  FiniteSizeAnomaly.no_common_eigenvector_of_phase_ne_one
+    (tensorPowerAnomaly (L := L) A) hphase
+
+/--
+Finite-order form for the concrete tensor-power anomaly.
+-/
+theorem tensorPowerAnomaly_no_common_eigenvector_of_order_not_dvd
+    {L : ℕ} (A : FiniteSizeAnomaly H) (hL : ¬ orderOf A.phase ∣ L) :
+    ¬ ∃ Ψ : ChainHilbert L H, (tensorPowerAnomaly (L := L) A).CommonEigenvector Ψ :=
+  tensorPowerAnomaly_no_common_eigenvector_of_phase_ne_one
+    (L := L) A (CommonEigenvectorFor.phase_power_ne_one_of_order_not_dvd A.phase hL)
 
 end LSM

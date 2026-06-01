@@ -266,9 +266,52 @@ theorem phase_power_ne_one_of_order_not_dvd
     ω ^ L ≠ 1
 ```
 
-This is the route-1 algebraic core.  It applies to arbitrary vectors, not only
-product states, once the required anomalous commutation relation has been
-constructed.
+- Constructed concrete finite-chain tensor-power operators:
+
+```lean
+noncomputable def tensorPowerOperator {L : ℕ} (op : H ≃ₗ[ℂ] H) :
+    ChainHilbert L H ≃ₗ[ℂ] ChainHilbert L H
+```
+
+- Proved that local anomalous commutation accumulates over the finite chain:
+
+```lean
+theorem tensorPowerOperator_commutation
+    (hcomm :
+      left.toLinearMap.comp right.toLinearMap =
+        (ω : ℂ) • right.toLinearMap.comp left.toLinearMap) :
+    (tensorPowerOperator (L := L) left).toLinearMap.comp
+        (tensorPowerOperator (L := L) right).toLinearMap =
+      ((ω ^ L : ℂˣ) : ℂ) •
+        (tensorPowerOperator (L := L) right).toLinearMap.comp
+          (tensorPowerOperator (L := L) left).toLinearMap
+```
+
+- Packaged this as a finite-chain anomaly:
+
+```lean
+noncomputable def tensorPowerAnomaly
+    {L : ℕ} (A : FiniteSizeAnomaly H) :
+    FiniteSizeAnomaly (ChainHilbert L H)
+```
+
+- Proved direct obstruction wrappers for the concrete tensor-power anomaly:
+
+```lean
+theorem tensorPowerAnomaly_no_common_eigenvector_of_phase_ne_one :
+    A.phase ^ L ≠ 1 →
+    ¬ ∃ Ψ : ChainHilbert L H,
+      (tensorPowerAnomaly (L := L) A).CommonEigenvector Ψ
+
+theorem tensorPowerAnomaly_no_common_eigenvector_of_order_not_dvd :
+    ¬ orderOf A.phase ∣ L →
+    ¬ ∃ Ψ : ChainHilbert L H,
+      (tensorPowerAnomaly (L := L) A).CommonEigenvector Ψ
+```
+
+This route-1 result applies to arbitrary chain vectors, not only product
+states, provided the relevant physical state would be a common eigenvector of
+the two tensor-power operators.
 
 ## Key Proof Idea
 
@@ -299,13 +342,18 @@ projective.
 
 ## Recommended Next Implementation Plan
 
-### Step 1: Build Concrete Finite-Chain Anomaly Operators
+### Step 1: Connect the Anomaly Pair to Physics Data
 
-The abstract finite-size anomaly theorem is now available.  The next target is
-to define concrete finite-chain operators, for example a translation/twist or
-symmetry-flux pair, and prove that their commutator phase is `omega ^ L`.
+The tensor-power symmetry-flux construction is now available.  The next target
+is to connect this algebraic pair to physics data in one of two ways:
 
-Once that relation is proved, the obstruction requires:
+1. construct a more physical translation/twist pair and prove its commutator
+   phase is `omega ^ L`; or
+2. derive a local anomalous pair from a projective-representation cocycle and
+   show that a unique symmetric ground-state line gives the required common
+   eigenvector.
+
+The obstruction then requires:
 
 ```text
 omega ^ L /= 1
@@ -317,5 +365,5 @@ or, if `omega` has finite order `n`:
 n does not divide L
 ```
 
-This finite-size route remains separate from the cleaner cohomological
-product-state route currently represented in the code.
+This finite-size route now goes beyond product states at the algebraic level,
+but it still does not include Hamiltonians, gaps, or ground-state uniqueness.

@@ -384,9 +384,9 @@ theorem toy_lsm_global_finiteHilbert
 
 ## `LSM/LSM/FiniteSizeAnomaly.lean`
 
-This file starts the separate finite-size anomaly route.  It is not yet a
-construction of concrete twist/flux operators; it proves the reusable algebraic
-core.
+This file implements the separate finite-size anomaly route for a concrete
+symmetry-flux tensor-power pair, and also proves the reusable algebraic
+obstruction.
 
 The basic common-eigenvector predicate is:
 
@@ -435,4 +435,57 @@ the needed phase condition:
 theorem phase_power_ne_one_of_order_not_dvd
     (ω : ℂˣ) {L : ℕ} (hL : ¬ orderOf ω ∣ L) :
     ω ^ L ≠ 1
+```
+
+The concrete finite-chain operator is the tensor power of a local invertible
+operator:
+
+```lean
+noncomputable def tensorPowerOperator {L : ℕ} (op : H ≃ₗ[ℂ] H) :
+    ChainHilbert L H ≃ₗ[ℂ] ChainHilbert L H
+```
+
+On pure tensors it acts sitewise:
+
+```lean
+theorem tensorPowerOperator_tprod :
+    tensorPowerOperator op (PiTensorProduct.tprod ℂ f) =
+      PiTensorProduct.tprod ℂ (fun i => op (f i))
+```
+
+The main concrete commutator theorem is:
+
+```lean
+theorem tensorPowerOperator_commutation
+    (hcomm :
+      left.toLinearMap.comp right.toLinearMap =
+        (ω : ℂ) • right.toLinearMap.comp left.toLinearMap) :
+    (tensorPowerOperator (L := L) left).toLinearMap.comp
+        (tensorPowerOperator (L := L) right).toLinearMap =
+      ((ω ^ L : ℂˣ) : ℂ) •
+        (tensorPowerOperator (L := L) right).toLinearMap.comp
+          (tensorPowerOperator (L := L) left).toLinearMap
+```
+
+The packaged constructor turns a local anomalous pair into an `L`-site
+finite-chain anomalous pair:
+
+```lean
+noncomputable def tensorPowerAnomaly
+    {L : ℕ} (A : FiniteSizeAnomaly H) :
+    FiniteSizeAnomaly (ChainHilbert L H)
+```
+
+Its obstruction wrappers are:
+
+```lean
+theorem tensorPowerAnomaly_no_common_eigenvector_of_phase_ne_one :
+    A.phase ^ L ≠ 1 →
+    ¬ ∃ Ψ : ChainHilbert L H,
+      (tensorPowerAnomaly (L := L) A).CommonEigenvector Ψ
+
+theorem tensorPowerAnomaly_no_common_eigenvector_of_order_not_dvd :
+    ¬ orderOf A.phase ∣ L →
+    ¬ ∃ Ψ : ChainHilbert L H,
+      (tensorPowerAnomaly (L := L) A).CommonEigenvector Ψ
 ```

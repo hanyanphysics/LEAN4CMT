@@ -188,6 +188,24 @@ theorem contractAllBut_tprod :
 This is the main tensor-algebra tool that makes the global symmetry bridge
 possible.
 
+The file also packages the reusable pure-tensor proportionality lemma:
+
+```lean
+theorem tprod_eq_tprod_factor_scalar_relation :
+    PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f →
+    ∃ a : ℂ, a ≠ 0 ∧ a • w i = f i
+```
+
+and its unit-valued eigenvalue form:
+
+```lean
+theorem tprod_eq_tprod_factor_common_eigenvalue :
+    PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f →
+    ∃ χ : ℂˣ, w i = (χ : ℂ) • f i
+```
+
+Both require the reference factors `f i` to be nonzero.
+
 ## `LSM/Cohomology/ProjectiveRep.lean`
 
 This file gives a minimal projective-representation interface.
@@ -311,24 +329,34 @@ def TensorProductEigenvectorBridge (ρ : ProjectiveRep G H) : Prop :=
     ∃ φ : H, ρ.CommonEigenvector φ
 ```
 
-The bridge is proved under the mathlib hypothesis that `H` is projective as a
-complex module:
+The bridge is proved for complex modules:
 
 ```lean
 theorem tensor_symmetric_product_state_gives_common_eigenvector
-    [Module.Projective ℂ H] (ρ : ProjectiveRep G H) :
+    (ρ : ProjectiveRep G H) :
     TensorProductEigenvectorBridge (L := L) ρ
 ```
 
 The proof chooses normalized dual functionals for all tensor factors except
 one, applies `contractAllBut` to the tensor-symmetry equality, and turns the
-resulting nonzero scalar proportionality into an eigenvalue in `ℂˣ`.
+resulting nonzero scalar proportionality into an eigenvalue in `ℂˣ`.  The
+existence of normalized dual functionals is discharged by mathlib's fact that
+complex vector spaces are free and therefore projective modules.
 
 The final tensor-level theorem is:
 
 ```lean
 theorem toy_lsm_global
-    [Module.Projective ℂ H]
+    (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
+    ¬ ∃ ψ : ProductState L H,
+      ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
+```
+
+The same result is also exposed through the finite-Hilbert-space class:
+
+```lean
+theorem toy_lsm_global_finiteHilbert
+    [FiniteHilbertSpace H]
     (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
     ¬ ∃ ψ : ProductState L H,
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor

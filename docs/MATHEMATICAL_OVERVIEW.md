@@ -9,8 +9,7 @@ The physical intuition is:
 > symmetric product state.
 
 The current Lean development proves this statement in both a deliberately
-local form and a tensor-level form for local modules with enough dual
-functionals.
+local form and a tensor-level form for complex local state spaces.
 
 ## Finite Chain
 
@@ -191,19 +190,19 @@ The repository already proves the next cohomological step:
 ρ.CommonEigenvector φ → ρ.CoboundaryCocycle
 ```
 
-The tensor bridge is now also proved, assuming the local module has enough
-dual functionals:
+The tensor bridge is now also proved:
 
 ```lean
 theorem tensor_symmetric_product_state_gives_common_eigenvector
-    [Module.Projective ℂ H] (ρ : ProjectiveRep G H) :
+    (ρ : ProjectiveRep G H) :
     TensorProductEigenvectorBridge (L := L) ρ
 ```
 
 The proof uses tensor contractions.  For a chosen site `i`, it pairs every
 other tensor factor with a dual functional normalized to equal `1` on the
-corresponding product-state factor.  Applying this contraction to the global
-tensor-symmetry equality yields:
+corresponding product-state factor.  Mathlib can supply such dual functionals
+because complex vector spaces are free, hence projective, modules.  Applying
+this contraction to the global tensor-symmetry equality yields:
 
 ```lean
 a • ρ.ρ g (ψ.factor i) = ψ.factor i
@@ -213,20 +212,39 @@ Since `ψ.factor i` is nonzero, `a` is nonzero, so `ρ.ρ g (ψ.factor i)` is a
 nonzero-scalar multiple of `ψ.factor i`.  This gives the common eigenvector
 needed for the coboundary argument.
 
+This contraction argument is also packaged as a reusable pure-tensor
+proportionality theorem:
+
+```lean
+theorem tprod_eq_tprod_factor_common_eigenvalue :
+    PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f →
+    ∃ χ : ℂˣ, w i = (χ : ℂ) • f i
+```
+
+assuming the reference tensor factors `f i` are all nonzero.
+
 ## Tensor-Level Obstruction
 
 Combining the tensor bridge with the cohomological lemma gives:
 
 ```lean
 theorem toy_lsm_global
-    [Module.Projective ℂ H]
     (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
     ¬ ∃ ψ : ProductState L H,
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
 ```
 
 This is the current tensor-level toy LSM theorem.  The remaining mathematical
-cleanup is to connect the `[Module.Projective ℂ H]` hypothesis to the intended
-finite-dimensional Hilbert-space interface and to decide whether projective
-symmetry operators should be represented as linear equivalences with
-unit-valued cocycles.
+cleanup is to decide whether projective symmetry operators should be
+represented as linear equivalences with unit-valued cocycles.
+
+The same theorem is also exposed through the finite-dimensional Hilbert-space
+bundle used in the project documentation:
+
+```lean
+theorem toy_lsm_global_finiteHilbert
+    [FiniteHilbertSpace H]
+    (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
+    ¬ ∃ ψ : ProductState L H,
+      ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
+```

@@ -7,7 +7,7 @@ The current repository focuses on a deliberately small theorem: in a finite
 periodic chain, a nonzero translation-invariant product state cannot be
 symmetric under a projective on-site symmetry whose cocycle is nontrivial.  The
 repository contains both a local-factor version and a tensor-level version for
-local modules with enough dual functionals.
+complex local state spaces.
 
 The project is intentionally finite-dimensional.  It avoids infinite Hilbert
 spaces, spectral theory, thermodynamic limits, and analytic gap assumptions.
@@ -26,12 +26,14 @@ The repository currently contains:
 - Local and tensor-level symmetry definitions.
 - A proved local toy LSM obstruction.
 - Tensor contraction maps that extract one local factor from a pure tensor.
+- A reusable pure-tensor proportionality lemma: equality against a nonzero
+  reference pure tensor forces each factor to be a nonzero scalar multiple of
+  the reference factor.
 - A proved tensor-level bridge from global tensor symmetry to a common local
-  eigenvector, assuming `[Module.Projective ℂ H]`.
+  eigenvector.
 - A proved cohomological lemma: a common eigenvector makes the cocycle a
   coboundary.
-- A proved tensor-level toy LSM obstruction under `¬ ρ.CoboundaryCocycle` and
-  `[Module.Projective ℂ H]`.
+- A proved tensor-level toy LSM obstruction under `¬ ρ.CoboundaryCocycle`.
 
 The latest checked build completed successfully:
 
@@ -63,15 +65,25 @@ The tensor-level theorem is in `LSM/LSM/GlobalToyLSM.lean`:
 
 ```lean
 theorem toy_lsm_global
-    [Module.Projective ℂ H]
     (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
     ¬ ∃ ψ : ProductState L H,
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
 ```
 
-In words: if the local module admits enough dual functionals and the projective
-cocycle is cohomologically nontrivial, then no nonzero translation-invariant
-product state is fixed by the global tensor-product symmetry action.
+In words: if the projective cocycle is cohomologically nontrivial, then no
+nonzero translation-invariant product state is fixed by the global
+tensor-product symmetry action.
+
+There is also a physics-facing wrapper using the finite-dimensional
+Hilbert-space bundle:
+
+```lean
+theorem toy_lsm_global_finiteHilbert
+    [FiniteHilbertSpace H]
+    (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
+    ¬ ∃ ψ : ProductState L H,
+      ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor
+```
 
 ## Repository Layout
 
@@ -145,11 +157,10 @@ The tensor-algebra bridge is now proved:
 
 ```lean
 theorem tensor_symmetric_product_state_gives_common_eigenvector
-    [Module.Projective ℂ H] (ρ : ProjectiveRep G H) :
+    (ρ : ProjectiveRep G H) :
     TensorProductEigenvectorBridge (L := L) ρ
 ```
 
-The next major task is to refine the assumptions and interface: specialize the
-result to the intended finite-dimensional Hilbert-space bundle, and decide
-whether `ProjectiveRep` should use linear equivalences and unit-valued cocycles
-instead of arbitrary linear maps and complex scalars.
+The next major task is interface cleanup: decide whether `ProjectiveRep` should
+use linear equivalences and unit-valued cocycles instead of arbitrary linear
+maps and complex scalars.

@@ -1,3 +1,4 @@
+import LSM.Basic.FiniteHilbert
 import LSM.Basic.Symmetry
 import LSM.Basic.TensorContraction
 
@@ -5,9 +6,8 @@ import LSM.Basic.TensorContraction
 # Tensor-level toy LSM obstruction
 
 This file proves the tensor-algebra bridge needed for the tensor-level
-product-state LSM obstruction under the standard projective-module hypothesis
-used to obtain normalized dual functionals.  The cohomological half is already
-proved: a common local eigenvector trivializes the multiplier as a coboundary.
+product-state LSM obstruction.  The cohomological half is already proved: a
+common local eigenvector trivializes the multiplier as a coboundary.
 -/
 
 namespace LSM
@@ -31,64 +31,43 @@ def TensorProductEigenvectorBridge (ρ : ProjectiveRep G H) : Prop :=
 
 namespace TensorProductEigenvectorBridge
 
-noncomputable section
-
-open Classical
-
-/-- Dual functionals normalized on every factor except `i`. -/
-def normalizedDuals [Module.Projective ℂ H]
-    (ψ : ProductState L H) (hfactor : ∀ i, ψ.factor i ≠ 0) (i : Fin L) :
-    {j : Fin L // j ≠ i} → Module.Dual ℂ H :=
-  fun j => Classical.choose (Module.Projective.exists_dual_eq_one ℂ (hfactor j.1))
-
-omit [NeZero L] in
-@[simp]
-theorem normalizedDuals_apply [Module.Projective ℂ H]
-    (ψ : ProductState L H) (hfactor : ∀ i, ψ.factor i ≠ 0)
-    (i : Fin L) (j : {j : Fin L // j ≠ i}) :
-    normalizedDuals ψ hfactor i j (ψ.factor j.1) = 1 :=
-  Classical.choose_spec (Module.Projective.exists_dual_eq_one ℂ (hfactor j.1))
-
 /--
 Contracting all other factors in a tensor-symmetric product state shows that
 each local transformed factor is proportional to the original local factor.
 -/
-theorem tensorSymmetric_factor_scalar_relation [Module.Projective ℂ H]
+theorem tensorSymmetric_factor_scalar_relation
     (ρ : ProjectiveRep G H) (ψ : ProductState L H)
     (hnonzero : ψ.Nonzero) (htrans : TranslationInvariant ψ)
     (htensor : TensorSymmetric ρ ψ.tensor) (g : G) (i : Fin L) :
     ∃ a : ℂ, a ≠ 0 ∧ a • ρ.ρ g (ψ.factor i) = ψ.factor i := by
   let hfactor := translation_invariant_nonzero_factor_ne ψ htrans hnonzero
-  let η := normalizedDuals ψ hfactor i
-  let a : ℂ := ∏ j : {j : Fin L // j ≠ i}, η j (ρ.ρ g (ψ.factor j.1))
-  have hcontract := congrArg (fun Ψ => contractAllBut i η Ψ) (htensor g)
-  have hright :
-      (∏ j : {j : Fin L // j ≠ i}, η j (ψ.factor j.1)) = 1 := by
-    simp [η]
-  have hrelation : a • ρ.ρ g (ψ.factor i) = ψ.factor i := by
-    simpa [ProductState.tensor, chainTProd, a, η, hright] using hcontract
-  refine ⟨a, ?_, hrelation⟩
-  intro ha
-  exact hfactor i (by simpa [ha] using hrelation.symm)
+  have htprod :
+      PiTensorProduct.tprod ℂ (fun j => ρ.ρ g (ψ.factor j)) =
+        PiTensorProduct.tprod ℂ ψ.factor := by
+    simpa [ProductState.tensor, chainTProd] using htensor g
+  exact TensorContraction.tprod_eq_tprod_factor_scalar_relation
+    (i := i) (w := fun j => ρ.ρ g (ψ.factor j)) (f := ψ.factor) hfactor htprod
 
 /-- Tensor symmetry gives a nonzero eigenvalue for each local transformed factor. -/
-theorem tensorSymmetric_factor_common_eigenvalue [Module.Projective ℂ H]
+theorem tensorSymmetric_factor_common_eigenvalue
     (ρ : ProjectiveRep G H) (ψ : ProductState L H)
     (hnonzero : ψ.Nonzero) (htrans : TranslationInvariant ψ)
     (htensor : TensorSymmetric ρ ψ.tensor) (g : G) (i : Fin L) :
     ∃ χ : ℂˣ, ρ.ρ g (ψ.factor i) = (χ : ℂ) • ψ.factor i := by
-  rcases tensorSymmetric_factor_scalar_relation ρ ψ hnonzero htrans htensor g i with
-    ⟨a, ha, hrelation⟩
-  refine ⟨Units.mk0 a⁻¹ (inv_ne_zero ha), ?_⟩
-  have hscaled := congrArg (fun v : H => a⁻¹ • v) hrelation
-  simpa [smul_smul, inv_mul_cancel₀ ha] using hscaled
+  let hfactor := translation_invariant_nonzero_factor_ne ψ htrans hnonzero
+  have htprod :
+      PiTensorProduct.tprod ℂ (fun j => ρ.ρ g (ψ.factor j)) =
+        PiTensorProduct.tprod ℂ ψ.factor := by
+    simpa [ProductState.tensor, chainTProd] using htensor g
+  exact TensorContraction.tprod_eq_tprod_factor_common_eigenvalue
+    (i := i) (w := fun j => ρ.ρ g (ψ.factor j)) (f := ψ.factor) hfactor htprod
 
 /--
 Main tensor-algebra bridge: tensor-level symmetry of a nonzero
 translation-invariant product state gives a common local eigenvector.
 -/
 theorem tensor_symmetric_product_state_gives_common_eigenvector
-    [Module.Projective ℂ H] (ρ : ProjectiveRep G H) :
+    (ρ : ProjectiveRep G H) :
     TensorProductEigenvectorBridge (L := L) ρ := by
   intro ψ hnonzero htrans htensor
   rcases hnonzero with ⟨i, hi⟩
@@ -99,8 +78,6 @@ theorem tensor_symmetric_product_state_gives_common_eigenvector
     exact tensorSymmetric_factor_common_eigenvalue ρ ψ ⟨i, hi⟩ htrans htensor g i
   choose χ hχ using heigen
   exact ⟨χ, hχ⟩
-
-end
 
 end TensorProductEigenvectorBridge
 
@@ -121,17 +98,29 @@ theorem toy_lsm_global_of_tensor_bridge
   rcases hbridge ψ hnonzero htrans htensor with ⟨φ, hφ⟩
   exact hω (projective_rep_coboundary_cocycle_of_common_eigenvector ρ hφ)
 
-/--
-Tensor-level toy LSM theorem for local Hilbert modules with enough dual
-functionals.
--/
+/-- Tensor-level toy LSM theorem for product states. -/
 theorem toy_lsm_global
-    [Module.Projective ℂ H]
     (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
     ¬ ∃ ψ : ProductState L H,
       ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor :=
   toy_lsm_global_of_tensor_bridge ρ
     (TensorProductEigenvectorBridge.tensor_symmetric_product_state_gives_common_eigenvector ρ)
     hω
+
+section FiniteHilbert
+
+variable {H : Type*} [FiniteHilbertSpace H]
+
+/--
+Tensor-level toy LSM theorem stated with the finite-dimensional Hilbert-space
+bundle used in the project documentation.
+-/
+theorem toy_lsm_global_finiteHilbert
+    (ρ : ProjectiveRep G H) (hω : ¬ ρ.CoboundaryCocycle) :
+    ¬ ∃ ψ : ProductState L H,
+      ψ.Nonzero ∧ TranslationInvariant ψ ∧ TensorSymmetric ρ ψ.tensor :=
+  toy_lsm_global ρ hω
+
+end FiniteHilbert
 
 end LSM

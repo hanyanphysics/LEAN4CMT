@@ -140,4 +140,60 @@ theorem contractAllBut_chainTProd (i : Fin L)
       (∏ j : {j : Fin L // j ≠ i}, η j (f j.1)) • f i := by
   simp [chainTProd]
 
+namespace TensorContraction
+
+noncomputable section
+
+open Classical
+
+/-- Dual functionals normalized on every factor except `i`. -/
+def normalizedDuals
+    (f : Fin L → H) (hf : ∀ i, f i ≠ 0) (i : Fin L) :
+    {j : Fin L // j ≠ i} → Module.Dual ℂ H :=
+  fun j => Classical.choose (Module.Projective.exists_dual_eq_one ℂ (hf j.1))
+
+@[simp]
+theorem normalizedDuals_apply
+    (f : Fin L → H) (hf : ∀ i, f i ≠ 0)
+    (i : Fin L) (j : {j : Fin L // j ≠ i}) :
+    normalizedDuals f hf i j (f j.1) = 1 :=
+  Classical.choose_spec (Module.Projective.exists_dual_eq_one ℂ (hf j.1))
+
+/--
+If two pure tensors are equal and the reference tensor has no zero factors,
+then each corresponding factor of the other tensor is proportional to the
+reference factor.
+-/
+theorem tprod_eq_tprod_factor_scalar_relation
+    (i : Fin L) {w f : Fin L → H} (hf : ∀ j, f j ≠ 0)
+    (h : PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f) :
+    ∃ a : ℂ, a ≠ 0 ∧ a • w i = f i := by
+  let η := normalizedDuals f hf i
+  let a : ℂ := ∏ j : {j : Fin L // j ≠ i}, η j (w j.1)
+  have hcontract := congrArg (fun Ψ => contractAllBut i η Ψ) h
+  have hright :
+      (∏ j : {j : Fin L // j ≠ i}, η j (f j.1)) = 1 := by
+    simp [η]
+  have hrelation : a • w i = f i := by
+    simpa [a, η, hright] using hcontract
+  refine ⟨a, ?_, hrelation⟩
+  intro ha
+  exact hf i (by simpa [ha] using hrelation.symm)
+
+/--
+Unit-valued proportionality form of `tprod_eq_tprod_factor_scalar_relation`.
+-/
+theorem tprod_eq_tprod_factor_common_eigenvalue
+    (i : Fin L) {w f : Fin L → H} (hf : ∀ j, f j ≠ 0)
+    (h : PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f) :
+    ∃ χ : ℂˣ, w i = (χ : ℂ) • f i := by
+  rcases tprod_eq_tprod_factor_scalar_relation i hf h with ⟨a, ha, hrelation⟩
+  refine ⟨Units.mk0 a⁻¹ (inv_ne_zero ha), ?_⟩
+  have hscaled := congrArg (fun v : H => a⁻¹ • v) hrelation
+  simpa [smul_smul, inv_mul_cancel₀ ha] using hscaled
+
+end
+
+end TensorContraction
+
 end LSM

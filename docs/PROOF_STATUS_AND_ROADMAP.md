@@ -115,6 +115,20 @@ contractAllBut i η (PiTensorProduct.tprod ℂ f)
 This is the tensor-algebra tool needed to extract a local factor from a global
 pure-tensor equality.
 
+- Proved reusable pure-tensor proportionality lemmas:
+
+```lean
+theorem tprod_eq_tprod_factor_scalar_relation :
+    PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f →
+    ∃ a : ℂ, a ≠ 0 ∧ a • w i = f i
+
+theorem tprod_eq_tprod_factor_common_eigenvalue :
+    PiTensorProduct.tprod ℂ w = PiTensorProduct.tprod ℂ f →
+    ∃ χ : ℂˣ, w i = (χ : ℂ) • f i
+```
+
+Both assume the reference tensor has no zero factors.
+
 ### Local and Global Symmetry Interfaces
 
 File:
@@ -160,11 +174,11 @@ Completed:
 
 - Defined `TensorProductEigenvectorBridge`, the bridge from tensor-level
   symmetry to a local common eigenvector.
-- Proved the bridge under `[Module.Projective ℂ H]`:
+- Proved the bridge:
 
 ```lean
 theorem tensor_symmetric_product_state_gives_common_eigenvector
-    [Module.Projective ℂ H] (ρ : ProjectiveRep G H) :
+    (ρ : ProjectiveRep G H) :
     TensorProductEigenvectorBridge (L := L) ρ
 ```
 
@@ -172,7 +186,19 @@ theorem tensor_symmetric_product_state_gives_common_eigenvector
 
 ```lean
 theorem toy_lsm_global
-    [Module.Projective ℂ H]
+    (ρ : ProjectiveRep G H)
+    (hω : ¬ ρ.CoboundaryCocycle) :
+    ¬ ∃ ψ : ProductState L H,
+      ψ.Nonzero ∧
+      TranslationInvariant ψ ∧
+      TensorSymmetric ρ ψ.tensor
+```
+
+- Proved a finite-Hilbert-space wrapper:
+
+```lean
+theorem toy_lsm_global_finiteHilbert
+    [FiniteHilbertSpace H]
     (ρ : ProjectiveRep G H)
     (hω : ¬ ρ.CoboundaryCocycle) :
     ¬ ∃ ψ : ProductState L H,
@@ -205,24 +231,12 @@ The proof chooses dual functionals on all sites except one, normalized to be
 `1` on the corresponding nonzero product-state factor.  Contracting the
 tensor-symmetry equality then isolates the remaining local factor.  The scalar
 obtained by contracting the transformed factors is nonzero, because otherwise
-the isolated original factor would be zero.
+the isolated original factor would be zero.  Mathlib supplies the normalized
+dual functionals because every complex vector space is free, hence projective.
 
 ## Recommended Next Implementation Plan
 
-### Step 1: Connect to the Finite-Hilbert Interface
-
-The tensor bridge currently assumes:
-
-```lean
-[Module.Projective ℂ H]
-```
-
-This is the mathlib hypothesis used to obtain a dual functional taking value
-`1` on a nonzero vector.  The next cleanup step is to connect this assumption
-to the intended finite-dimensional Hilbert-space bundle or to add a theorem
-specialized to that bundle.
-
-### Step 2: Consider Strengthening `ProjectiveRep`
+### Step 1: Consider Strengthening `ProjectiveRep`
 
 Currently:
 
@@ -247,9 +261,10 @@ Reasons:
 This change will require updating downstream code that uses `ρ.ρ g` as a
 linear map.
 
-### Step 3: Decide Whether to Keep the General Contraction Proof
+### Step 2: Strengthen the Uniform Pure-Tensor API
 
-The current proof does not require a standalone theorem of the form:
+The extracted proportionality theorem is sitewise.  A later convenience theorem
+could specialize it to uniform tensors:
 
 ```lean
 PiTensorProduct.tprod ℂ (fun _ : Fin L => w)
@@ -259,10 +274,8 @@ PiTensorProduct.tprod ℂ (fun _ : Fin L => v)
 ∃ χ : ℂˣ, w = (χ : ℂ) • v
 ```
 
-The bridge currently proves exactly the proportionality needed for the LSM
-argument by contracting the tensor-symmetry equality directly.  A standalone
-pure-tensor proportionality lemma may still be worth extracting if future
-proofs reuse it.
+This is no longer needed for the current LSM theorem, but may be useful for
+future proofs.
 
 ## Alternative Finite-Size Phase Route
 

@@ -2,6 +2,7 @@ import Mathlib.Data.Complex.Basic
 import Mathlib.Algebra.Module.LinearMap.Basic
 import Mathlib.Algebra.Module.Equiv.Basic
 import Mathlib.Algebra.NoZeroSMulDivisors.Basic
+import Mathlib.Algebra.Group.Hom.Defs
 
 /-!
 # Minimal projective-representation interface
@@ -19,6 +20,33 @@ structure ProjectiveRep (G : Type*) [Group G] (H : Type*) [AddCommGroup H] [Modu
   map_mul' : ∀ g h,
     (ρ g).toLinearMap.comp (ρ h).toLinearMap =
       (cocycle g h : ℂ) • (ρ (g * h)).toLinearMap
+
+namespace ProjectiveRep
+
+/-- Restrict a projective representation along a group homomorphism. -/
+def pullback
+    {K G H : Type*} [Group K] [Group G] [AddCommGroup H] [Module ℂ H]
+    (φ : K →* G) (ρ : ProjectiveRep G H) : ProjectiveRep K H where
+  ρ k := ρ.ρ (φ k)
+  cocycle k l := ρ.cocycle (φ k) (φ l)
+  map_mul' k l := by
+    simpa using ρ.map_mul' (φ k) (φ l)
+
+@[simp]
+theorem pullback_cocycle
+    {K G H : Type*} [Group K] [Group G] [AddCommGroup H] [Module ℂ H]
+    (φ : K →* G) (ρ : ProjectiveRep G H) :
+    (ρ.pullback φ).cocycle = fun k l => ρ.cocycle (φ k) (φ l) :=
+  rfl
+
+@[simp]
+theorem pullback_cocycle_apply
+    {K G H : Type*} [Group K] [Group G] [AddCommGroup H] [Module ℂ H]
+    (φ : K →* G) (ρ : ProjectiveRep G H) (k l : K) :
+    (ρ.pullback φ).cocycle k l = ρ.cocycle (φ k) (φ l) :=
+  rfl
+
+end ProjectiveRep
 
 /-- A vector fixed by every operator in a projective representation. -/
 def ProjectiveRep.InvariantVector {G H : Type*} [Group G] [AddCommGroup H] [Module ℂ H]

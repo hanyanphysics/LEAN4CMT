@@ -479,6 +479,16 @@ the anomaly phase directly.  If the finite chain length is incompatible with
 the anomaly period, then a unique ground-state ray preserved by those
 finite-chain symmetries is impossible.
 
+The repository also now includes a concrete two-dimensional Pauli witness:
+`Qubit = Fin 2 → ℂ`, with Pauli `X` and `Z` satisfying `Z X = - X Z`.  This
+packages the standard spin-half finite-size anomaly as `pauliFiniteSizeAnomaly`
+and reuses the tensor-power obstruction when `orderOf (-1) ∤ L`.  Since the
+formalization also proves `orderOf (-1 : ℂˣ) = 2`, this is available directly
+as an odd-chain obstruction.
+The same Pauli pair is also packaged as a concrete projective representation of
+the Klein four group, with explicit cocycle table and projective commutator
+phase `-1`.
+
 Combining this with eigenspace preservation gives the strongest current
 physics-facing theorem:
 

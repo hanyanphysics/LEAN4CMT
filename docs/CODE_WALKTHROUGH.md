@@ -3,6 +3,11 @@
 This document explains the Lean source files and the role of the main
 definitions and theorems.
 
+For the public theorem set rather than the implementation history, see
+[`RESULTS.md`](RESULTS.md).  The MPS root import is consolidated through
+`LSM.MPS.Results`; individual files below explain both the canonical route and
+retained alternative adapters.
+
 ## Root Module
 
 File:
@@ -31,36 +36,12 @@ import LSM.LSM.SpectralGroundSpace
 import LSM.LSM.ProjectiveToAnomaly
 import LSM.LSM.PauliAnomaly
 import LSM.LSM.PauliHamiltonian
-import LSM.MPS.ProjectiveClass
-import LSM.MPS.CocycleClass
-import LSM.MPS.ProjectiveRepMultiplier
-import LSM.MPS.LinearLiftProjectiveRep
-import LSM.MPS.PhysicalVirtualRelation
-import LSM.MPS.TranslationInvariantMPS
-import LSM.MPS.MPS_LSM
-import LSM.MPS.SpinHalfZ2
-import LSM.MPS.SymmetryIntertwiner
-import LSM.MPS.HomVirtualAction
-import LSM.MPS.HomTensorBridge
-import LSM.MPS.HomTensorMultiplierBridge
-import LSM.MPS.HomTensorRepBridge
-import LSM.MPS.FullLSMInterface
-import LSM.MPS.SpinHalfKlein
-import LSM.MPS.LinearLiftKleinBridge
-import LSM.MPS.CentralExtensionLift
-import LSM.MPS.FullCentralExtensionLSMInterface
-import LSM.MPS.QuaternionKleinCover
-import LSM.MPS.QuaternionPauliLift
-import LSM.MPS.QuaternionSubcoverBridge
-import LSM.MPS.QuaternionPauliHomBridge
-import LSM.MPS.VirtualTranslationClass
-import LSM.MPS.QuaternionPauliHomTranslationBridge
-import LSM.MPS.RestrictedDetectedKleinRoute
-import LSM.MPS.FullNoAmbientLSMInterface
-import LSM.MPS.CoordinateHomTensor
-import LSM.MPS.CoordinateNoAmbientBridge
-import LSM.MPS.SymmetricTensor
+import LSM.MPS.Results
 ```
+
+`LSM/MPS/Results.lean` imports two leaf modules whose transitive closure covers
+the complete MPS development.  This keeps the root API stable while the
+detailed alternative routes remain available from their defining modules.
 
 Building target `LSM` checks the whole formalization.
 

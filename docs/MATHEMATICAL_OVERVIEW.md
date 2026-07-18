@@ -1,5 +1,9 @@
 # Mathematical Overview
 
+This document develops the mathematical motivation.  For an exact list of
+kernel-checked results and a separation between proved implications and
+external physics inputs, see [`RESULTS.md`](RESULTS.md).
+
 LEAN4CMT formalizes a finite-dimensional toy version of a
 Lieb-Schultz-Mattis obstruction.
 

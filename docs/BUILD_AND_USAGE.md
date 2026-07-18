@@ -90,6 +90,7 @@ To rebuild a specific module:
 lake build LSM.Cohomology.ProjectiveRep
 lake build LSM.Basic.Symmetry
 lake build LSM.LSM.ToyLSM
+lake build LSM.MPS.Results
 ```
 
 This is useful when working on one part of the proof.
@@ -114,4 +115,3 @@ The repository ignores:
 
 The committed files are source code, Lake configuration, dependency manifest,
 and documentation.
-

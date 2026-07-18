@@ -59,7 +59,7 @@ inductive KleinPhysicalSpinHalfDetector
 namespace KleinPhysicalSpinHalfDetector
 
 /--
-Convert either raw finite-Klein detector into the restricted spin-half class.
+Convert any supported finite-Klein detector into the restricted spin-half class.
 -/
 theorem to_restricted_spinHalf_class
     {G : Type uG} {H : Type uH} [Group G] [AddCommGroup H] [Module ℂ H]

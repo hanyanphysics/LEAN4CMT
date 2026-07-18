@@ -1,25 +1,42 @@
 # LEAN4CMT
 
-LEAN4CMT is a Lean 4 formalization project for a finite-dimensional toy
-Lieb-Schultz-Mattis (LSM) obstruction.
+LEAN4CMT is a Lean 4 formalization of algebraic Lieb-Schultz-Mattis (LSM)
+obstructions.  It now has two checked branches: a finite-chain projective
+anomaly theorem and an MPS projective-class contradiction detected on a finite
+Klein-four subgroup.
 
-The current repository focuses on a deliberately small theorem: in a finite
-periodic chain, a nonzero translation-invariant product state cannot be
-symmetric under a projective on-site symmetry whose cocycle is nontrivial.  The
-repository contains both a local-factor version and a tensor-level version for
-complex local state spaces.  It also contains a finite-size anomaly
-construction: a local anomalous symmetry-flux pair can be tensor-powered over
-`L` sites, producing a finite-chain commutator phase `ω ^ L` and the associated
-obstruction to a unique invariant state ray.  The current development also
-connects a commuting pair in a projective representation to this anomaly
-algebra.
+The project remains finite-dimensional.  Its strongest MPS theorem is a
+reduction result: once nonzero Hom-tensor covariance, explicit translation
+conjugacy of the virtual actions, and a finite spin-half detector are supplied,
+Lean derives a contradiction.  The deep chain from a unique gapped symmetric
+ground state to those MPS inputs is not formalized.
 
-The project is intentionally finite-dimensional.  It avoids infinite Hilbert
-spaces, spectral theory, thermodynamic limits, and analytic gap assumptions.
-The goal is to isolate the algebraic obstruction first, then extend it toward a
-more physical tensor-level LSM statement.
+See [docs/RESULTS.md](docs/RESULTS.md) for the authoritative theorem inventory,
+assumption boundary, and canonical proof route.
 
 ## Current Status
+
+The principal checked results are:
+
+- a projective-representation finite-size obstruction, including a concrete
+  odd-chain Pauli Hamiltonian/eigenspace theorem;
+- the Hom-space action `X ↦ V_L(g) X V_R(g)⁻¹` with cocycle `ω_L ω_R⁻¹`;
+- the MPS relation `[ω_phys] = [ω_L] - [ω_R]` from nonzero coherent tensor
+  covariance;
+- triviality of the physical class from explicit conjugacy of the left and
+  right virtual actions;
+- a concrete finite-Klein `Z₂` spin-half classifier with four accepted detector
+  forms;
+- the unified no-ambient contradiction
+  `detected_klein_full_no_ambient_lsm_contradiction_of_reduction`;
+- coordinate and selected physical-index wrappers feeding that endpoint.
+
+The central-extension, quaternion-subcover, and concrete Pauli-lift branches
+are retained as alternative ways to construct the same finite detector data.
+They are not separate prerequisites of the canonical result.
+
+<details>
+<summary>Detailed implementation inventory</summary>
 
 The repository currently contains:
 
@@ -254,6 +271,8 @@ lake build
 
 The Lean files are intended to build without `axiom`, `admit`, or `sorry`.
 
+</details>
+
 ## Main Theorems
 
 The local theorem is in `LSM/LSM/ToyLSM.lean`:
@@ -443,6 +462,21 @@ theorem pauli_finite_size_LSM_of_commuting_symmetries_odd :
     False
 ```
 
+The strongest MPS reduction endpoint is in
+`LSM/MPS/FullNoAmbientLSMInterface.lean`:
+
+```lean
+theorem detected_klein_full_no_ambient_lsm_contradiction_of_reduction
+    (D : DetectedKleinFullNoAmbientLSMReductionData G VL VR) :
+    False
+```
+
+`D` packages a nonzero coherently covariant Hom tensor, explicit linear
+conjugacy of the two virtual projective actions, and one finite Klein-four
+spin-half detector.  The theorem uses projective-class bookkeeping only over
+the detected finite subgroup.  It does not construct `D` from a Hamiltonian or
+ground state.
+
 ## Repository Layout
 
 ```text
@@ -469,7 +503,16 @@ LSM/
     Hamiltonian.lean
     SpectralGroundSpace.lean
     ProjectiveToAnomaly.lean
+  MPS/
+    Results.lean
+    HomVirtualAction.lean
+    HomTensorBridge.lean
+    RestrictedDetectedKleinRoute.lean
+    FullNoAmbientLSMInterface.lean
+    CoordinateHomTensor.lean
+    CoordinateNoAmbientBridge.lean
 docs/
+  RESULTS.md
   BUILD_AND_USAGE.md
   MATHEMATICAL_OVERVIEW.md
   CODE_WALKTHROUGH.md
@@ -481,13 +524,15 @@ lake-manifest.json
 
 ## Documentation
 
+- `docs/RESULTS.md`: authoritative result inventory, canonical proof route,
+  exact assumption boundary, and retained alternative branches.
 - `docs/BUILD_AND_USAGE.md`: how to install Lean, fetch dependencies, and
   build the project.
 - `docs/MATHEMATICAL_OVERVIEW.md`: the mathematical goal and the simplified
   toy theorem.
 - `docs/CODE_WALKTHROUGH.md`: file-by-file explanation of the Lean code.
-- `docs/PROOF_STATUS_AND_ROADMAP.md`: what is proved, what remains, and the
-  next theorem to formalize.
+- `docs/PROOF_STATUS_AND_ROADMAP.md`: exhaustive declaration-level development
+  history and remaining work.
 
 ## Quick Start
 
@@ -515,10 +560,10 @@ If `lake` is not on your shell path, use:
 
 ## Next Major Task
 
-The finite-dimensional algebraic obstruction, Hom-space MPS class bridge,
-restricted multiplier route, concrete Pauli/Klein witness, and representation
-level subgroup detector are now in place.  The remaining nontrivial extensions
-are to either upgrade the finite Klein-four detector toward a full
-`SO(3)`/`SU(2)` cohomology classifier, or to refine the Hamiltonian/ground-state
-interfaces toward self-adjointness, locality, spectral gaps, and thermodynamic
-limits.
+Within the finite-dimensional algebraic scope, the canonical no-ambient MPS
+endpoint is closed.  The main missing physics is the deep upstream chain from a
+unique gapped translation-invariant symmetric ground state to injective/split
+MPS data, tensor covariance, and virtual translation conjugacy.  A full
+`SO(3)`/`SU(2)` classifier and a more physical Hamiltonian/spectral-gap layer
+are separate extensions; neither is hidden inside the present reduction
+theorem.

@@ -2,6 +2,12 @@
 
 Version: June 2026
 
+This document gives the physical narrative and historical route through the
+formalization.  For the current theorem inventory, canonical proof path, and
+precise assumption boundary, see [`RESULTS.md`](RESULTS.md).  In particular,
+the no-ambient finite-Klein endpoint is canonical; the ambient, cover, and
+quaternion constructions below are optional input routes into it.
+
 ---
 
 # Executive Summary

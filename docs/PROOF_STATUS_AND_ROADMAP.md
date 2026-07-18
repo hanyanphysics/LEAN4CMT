@@ -1,5 +1,11 @@
 # Proof Status and Roadmap
 
+This is the exhaustive declaration-level development record.  For the concise,
+authoritative result set and the canonical proof route, start with
+[`RESULTS.md`](RESULTS.md).  The ambient-class, central-extension, quaternion,
+and Pauli-lift sections below are retained alternative derivations; they are not
+all prerequisites of the canonical no-ambient endpoint.
+
 This document separates what is already formalized from what remains to prove.
 
 ## Completed
